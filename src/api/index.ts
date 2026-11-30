@@ -45,6 +45,8 @@ export const adminApi = {
   // Stats
   getStats: () => api.get('/admin/stats'),
   getActivity: () => api.get('/admin/activity'),
+  getStudentClassReport: (studentId: string) =>
+  api.get(`/admin/students/${encodeURIComponent(studentId)}/class-report`),
 };
 
 export const superAdminApi = {

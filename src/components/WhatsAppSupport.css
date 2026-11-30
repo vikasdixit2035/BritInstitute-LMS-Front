@@ -1,0 +1,261 @@
+
+.bi-whatsapp-container {
+  position: fixed !important;
+  bottom: 25px !important;
+  right: 25px !important;
+  z-index: 999999 !important;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+.bi-whatsapp-container * {
+  box-sizing: border-box;
+}
+
+.bi-whatsapp-floating {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.bi-whatsapp-button {
+  width: 64px;
+  height: 64px;
+  min-width: 64px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #25d366;
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.22);
+  transition: transform 0.2s, background 0.2s;
+}
+
+.bi-whatsapp-button:hover {
+  background: #128c7e;
+  transform: scale(1.06);
+}
+
+.bi-whatsapp-button span {
+  font-size: 35px;
+  line-height: 1;
+}
+
+.bi-whatsapp-label {
+  padding: 10px 16px;
+  background: #ffffff;
+  color: #172554;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+}
+
+.bi-whatsapp-popup {
+  width: 360px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 125px);
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 16px;
+  margin-bottom: 15px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.22);
+  border: 1px solid #e5e7eb;
+  animation: biWhatsAppOpen 0.2s ease-out;
+}
+
+.bi-whatsapp-header {
+  padding: 18px 15px;
+  background: #075e54;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bi-whatsapp-header-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bi-whatsapp-header h3 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.bi-whatsapp-header p {
+  margin: 4px 0 0;
+  color: #d1fae5;
+  font-size: 12px;
+}
+
+.bi-whatsapp-close {
+  background: transparent;
+  color: #ffffff;
+  border: none;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.bi-whatsapp-welcome {
+  padding: 16px;
+  background: #ece5dd;
+}
+
+.bi-whatsapp-bubble {
+  background: #ffffff;
+  color: #374151;
+  padding: 12px;
+  border-radius: 10px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+}
+
+.bi-whatsapp-bubble p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.bi-whatsapp-form {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bi-whatsapp-form label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.bi-whatsapp-form select,
+.bi-whatsapp-form textarea {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.bi-whatsapp-form select:focus,
+.bi-whatsapp-form textarea:focus {
+  border-color: #25d366;
+  box-shadow: 0 0 0 2px rgba(37, 211, 102, 0.12);
+}
+
+.bi-whatsapp-form textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.bi-whatsapp-count {
+  font-size: 11px;
+  color: #9ca3af;
+  text-align: right;
+}
+
+.bi-whatsapp-send {
+  width: 100%;
+  border: none;
+  border-radius: 9px;
+  padding: 13px;
+  background: #128c7e;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.bi-whatsapp-send:hover {
+  background: #075e54;
+}
+
+.bi-whatsapp-send:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bi-whatsapp-note {
+  margin: 0;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #6b7280;
+}
+
+.bi-whatsapp-footer {
+  padding: 12px;
+  text-align: center;
+  background: #f8fafc;
+  border-top: 1px solid #e5e7eb;
+}
+
+.bi-whatsapp-footer p {
+  margin: 0;
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.bi-whatsapp-footer a {
+  color: #1d4ed8;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.bi-whatsapp-footer a:hover {
+  text-decoration: underline;
+}
+
+@keyframes biWhatsAppOpen {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .bi-whatsapp-container {
+    bottom: 15px !important;
+    right: 15px !important;
+  }
+
+  .bi-whatsapp-popup {
+    width: calc(100vw - 30px);
+    max-width: calc(100vw - 30px);
+  }
+
+  .bi-whatsapp-button {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+  }
+}
