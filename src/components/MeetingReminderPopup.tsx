@@ -1,469 +1,428 @@
-// import React, { useEffect, useMemo, useState } from 'react';
-// import { liveClassApi } from '../api';
-// import { useAuth } from '../context/AuthContext';
-// import { formatUkDateTime, formatUkTime } from '../utils/ukTime';
 
-// interface Batch {
-//   _id: string;
-//   name: string;
-// }
+import { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useAuth } from '../context/AuthContext';
+import { liveClassApi } from '../api';
 
-// interface LiveClass {
-//   _id: string;
-//   classNumber: string;
-//   topic: string;
-//   meetingLink: string;
-//   zoomStartUrl?: string;
-//   scheduledAt: string;
-//   duration: number;
-//   status: string;
-//   batch?: Batch;
-// }
-
-// const REMINDER_BEFORE_MINUTES = 10;
-// const DISMISSED_KEY = 'brit_dismissed_meeting_reminders';
-
-// const readDismissed = (): string[] => {
-//   try {
-//     return JSON.parse(localStorage.getItem(DISMISSED_KEY) || '[]');
-//   } catch {
-//     return [];
-//   }
-// };
-
-// export default function MeetingReminderPopup() {
-//   const { user, loading } = useAuth();
-//   const [classes, setClasses] = useState<LiveClass[]>([]);
-//   const [dismissed, setDismissed] = useState<string[]>(readDismissed);
-//   const [now, setNow] = useState(new Date());
-
-//   const isStaff = user ? ['admin', 'teacher', 'superadmin'].includes(user.role) : false;
-
-//   useEffect(() => {
-//     if (!user || loading) return;
-
-//     let cancelled = false;
-//     const fetchClasses = async () => {
-//       try {
-//         const res = isStaff ? await liveClassApi.getAll() : await liveClassApi.getMine();
-//         if (!cancelled) setClasses(res.data.liveClasses || []);
-//       } catch (err) {
-//         console.error('Failed to load meeting reminders', err);
-//       }
-//     };
-
-//     fetchClasses();
-//     const interval = window.setInterval(fetchClasses, 30_000);
-
-//     return () => {
-//       cancelled = true;
-//       window.clearInterval(interval);
-//     };
-//   }, [isStaff, loading, user]);
-
-//   useEffect(() => {
-//     const interval = window.setInterval(() => setNow(new Date()), 30_000);
-//     return () => window.clearInterval(interval);
-//   }, []);
-
-//   const reminderClass = useMemo(() => {
-//     return classes
-//       .filter((cls) => {
-//         if (dismissed.includes(cls._id) || cls.status === 'ended') return false;
-
-//         const startsAt = new Date(cls.scheduledAt);
-//         const endsAt = new Date(startsAt.getTime() + cls.duration * 60 * 1000);
-//         if (cls.status !== 'live' && endsAt < now) return false;
-//         const reminderAt = new Date(startsAt.getTime() - REMINDER_BEFORE_MINUTES * 60 * 1000);
-//         return now >= reminderAt;
-//       })
-//       .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())[0];
-//   }, [classes, dismissed, now]);
-
-//   if (!user || loading || !reminderClass) return null;
-
-//   const startsAt = new Date(reminderClass.scheduledAt);
-//   const endsAt = new Date(startsAt.getTime() + reminderClass.duration * 60 * 1000);
-//   const isOngoing = reminderClass.status === 'live' || (startsAt <= now && endsAt >= now);
-//   const meetingUrl = isStaff && reminderClass.zoomStartUrl ? reminderClass.zoomStartUrl : reminderClass.meetingLink;
-
-//   const closeReminder = () => {
-//     const next = Array.from(new Set([...dismissed, reminderClass._id]));
-//     setDismissed(next);
-//     localStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
-//   };
-
-//   const openMeeting = async () => {
-//     if (!isStaff) {
-//       try {
-//         await liveClassApi.attend(reminderClass._id);
-//       } catch (err) {
-//         console.error('Failed to mark attendance from reminder', err);
-//       }
-//     }
-//     window.open(meetingUrl, '_blank', 'noopener,noreferrer');
-//   };
-
-//   return (
-//     <div className="meeting-reminder-overlay" role="dialog" aria-modal="true" aria-labelledby="meeting-reminder-title">
-//       <div className="meeting-reminder">
-//         <button className="modal-close meeting-reminder-close" aria-label="Close meeting reminder" onClick={closeReminder}>✕</button>
-//         <div className="meeting-reminder-status">
-//           <span className={`badge ${isOngoing ? 'badge-live' : 'badge-overdue'}`}>
-//             {isOngoing ? 'Going on' : 'Starting soon'}
-//           </span>
-//         </div>
-//         <h2 id="meeting-reminder-title">{reminderClass.topic}</h2>
-//         <p className="meeting-reminder-meta">
-//           {reminderClass.classNumber}
-//           {reminderClass.batch?.name ? ` • ${reminderClass.batch.name}` : ''}
-//         </p>
-//         <div className="meeting-reminder-time">
-//           <div>
-//             <span>Starts</span>
-//             <strong>{formatUkDateTime(startsAt)}</strong>
-//           </div>
-//           <div>
-//             <span>Ends</span>
-//             <strong>{reminderClass.status === 'ended' ? 'Closed' : formatUkTime(endsAt)}</strong>
-//           </div>
-//         </div>
-//         <button className="btn btn-zoom meeting-reminder-action" onClick={openMeeting}>
-//           {isStaff ? 'Start Zoom Meeting' : isOngoing ? 'Rejoin Class' : 'Join Class'}
-//         </button>
-//       </div>
-//     </div>
-//   );
-// }
-
-
-
-import crypto from 'crypto';
-import { Request, Response } from 'express';
-import { config } from '../config/env';
-import { LiveClass } from '../models/LiveClass.model';
-
-import {
-  syncZoomRecordingForLiveClass,
-} from '../services/recordedLectureSync.service';
-
-import {
-  ZoomRecordingsResponse,
-} from '../services/zoom.service';
-
-import {
-  autoMarkAbsent,
-} from './liveClass.controller';
-
-interface ZoomMeetingEvent {
-  id?: string | number;
-  uuid?: string;
-  start_time?: string;
-  end_time?: string;
+interface LiveClass {
+  _id: string;
+  topic: string;
+  classNumber: string;
+  scheduledAt: string;
+  duration: number;
+  status: 'scheduled' | 'live' | 'ended';
+  canJoin?: boolean;
+  startedAt?: string;
+  meetingLink?: string;
 }
 
-interface ZoomWebhookBody {
-  event?: string;
-  payload?: {
-    plainToken?: string;
-    object?: ZoomMeetingEvent;
-  };
-}
+const MeetingReminderPopup = () => {
+  const { user } = useAuth();
 
-// Get raw webhook body
-const getRawBody = (req: Request): Buffer => {
-  if (Buffer.isBuffer(req.body)) {
-    return req.body;
-  }
+  const [liveClass, setLiveClass] =
+    useState<LiveClass | null>(null);
 
-  return Buffer.from(
-    JSON.stringify(req.body || {})
-  );
-};
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState('');
 
-// Parse webhook body
-const getBody = (
-  req: Request
-): ZoomWebhookBody => {
-  return JSON.parse(
-    getRawBody(req).toString('utf8')
-  ) as ZoomWebhookBody;
-};
-
-// Generate webhook signature
-const createZoomSignature = (
-  message: string
-): string => {
-  return crypto
-    .createHmac(
-      'sha256',
-      config.zoom.webhookSecretToken
-    )
-    .update(message)
-    .digest('hex');
-};
-
-// Verify incoming Zoom webhook
-const verifyZoomWebhook = (
-  req: Request
-): boolean => {
-
-  if (!config.zoom.webhookSecretToken) {
-    return false;
-  }
-
-  const timestamp = String(
-    req.headers['x-zm-request-timestamp'] || ''
+  const dismissedClasses = useRef<Set<string>>(
+    new Set()
   );
 
-  const signature = String(
-    req.headers['x-zm-signature'] || ''
-  );
+  const joiningRef = useRef(false);
 
-  if (!timestamp || !signature) {
-    return false;
-  }
+  // Reset when student changes or logs out
+  useEffect(() => {
+    dismissedClasses.current.clear();
+    setLiveClass(null);
+    setError('');
+  }, [user?.username]);
 
-  const ageSeconds = Math.abs(
-    Date.now() / 1000 - Number(timestamp)
-  );
-
-  if (
-    !Number.isFinite(ageSeconds) ||
-    ageSeconds > 300
-  ) {
-    return false;
-  }
-
-  const message =
-    `v0:${timestamp}:` +
-    getRawBody(req).toString('utf8');
-
-  const expected =
-    `v0=${createZoomSignature(message)}`;
-
-  const expectedBuffer = Buffer.from(expected);
-  const signatureBuffer = Buffer.from(signature);
-
-  if (
-    expectedBuffer.length !==
-    signatureBuffer.length
-  ) {
-    return false;
-  }
-
-  return crypto.timingSafeEqual(
-    expectedBuffer,
-    signatureBuffer
-  );
-};
-
-// Main webhook controller
-export const handleZoomWebhook = async (
-  req: Request,
-  res: Response
-): Promise<void> => {
-
-  try {
-
-    const body = getBody(req);
-
-    if (!config.zoom.webhookSecretToken) {
-      res.status(503).json({
-        success: false,
-        message: 'Zoom webhook is not configured',
-      });
+  // Check ongoing classes
+  useEffect(() => {
+    if (!user || user.role !== 'student') {
+      setLiveClass(null);
       return;
     }
 
-    // ======================================
-    // 1. ZOOM URL VALIDATION
-    // ======================================
+    let cancelled = false;
+    let checking = false;
 
-    if (
-      body.event === 'endpoint.url_validation'
-    ) {
+    const checkLiveClasses = async () => {
+      if (checking || joiningRef.current) return;
 
-      const plainToken =
-        body.payload?.plainToken || '';
+      checking = true;
 
-      const encryptedToken =
-        createZoomSignature(plainToken);
+      try {
+        const response = await liveClassApi.getMine();
 
-      res.json({
-        plainToken,
-        encryptedToken,
-      });
+        if (cancelled) return;
 
-      return;
-    }
+        const classes: LiveClass[] = Array.isArray(
+          response.data?.liveClasses
+        )
+          ? response.data.liveClasses
+          : [];
 
-    // Verify Zoom signature
-    if (!verifyZoomWebhook(req)) {
-
-      res.status(401).json({
-        success: false,
-        message: 'Invalid Zoom webhook signature',
-      });
-
-      return;
-    }
-
-    const meeting = body.payload?.object;
-
-    const meetingId = meeting?.id
-      ? String(meeting.id)
-      : '';
-
-    const meetingUuid = meeting?.uuid
-      ? String(meeting.uuid)
-      : '';
-
-    if (!meetingId && !meetingUuid) {
-
-      res.json({
-        success: true,
-      });
-
-      return;
-    }
-
-    // Find matching LMS class
-    const liveClass = await LiveClass.findOne({
-      $or: [
-        ...(meetingId
-          ? [{ zoomMeetingId: meetingId }]
-          : []),
-
-        ...(meetingUuid
-          ? [{ zoomMeetingUuid: meetingUuid }]
-          : []),
-      ],
-    });
-
-    if (!liveClass) {
-
-      res.json({
-        success: true,
-        message: 'No matching LMS class found',
-      });
-
-      return;
-    }
-
-    // ======================================
-    // 2. ZOOM MEETING STARTED
-    // ======================================
-
-    if (body.event === 'meeting.started') {
-
-      const startedAt = meeting?.start_time
-        ? new Date(meeting.start_time)
-        : new Date();
-
-      await LiveClass.updateOne(
-        {
-          _id: liveClass._id,
-          status: 'scheduled',
-        },
-        {
-          $set: {
-            status: 'live',
-            startedAt: Number.isNaN(
-              startedAt.getTime()
-            )
-              ? new Date()
-              : startedAt,
-
-            ...(meetingUuid
-              ? { zoomMeetingUuid: meetingUuid }
-              : {}),
-          },
-
-          $unset: {
-            endedAt: 1,
-          },
-        }
-      );
-
-      console.log(
-        `🟢 Zoom meeting started: ${liveClass.topic}`
-      );
-    }
-
-    // ======================================
-    // 3. ZOOM MEETING ENDED
-    // ======================================
-
-    if (body.event === 'meeting.ended') {
-
-      if (liveClass.status !== 'ended') {
-
-        await autoMarkAbsent(
-          String(liveClass._id)
+        const activeClass = classes.find(
+          (item) =>
+            item.status === 'live' &&
+            item.canJoin !== false &&
+            !dismissedClasses.current.has(item._id)
         );
 
-        const endedAt = meeting?.end_time
-          ? new Date(meeting.end_time)
-          : new Date();
+        setLiveClass(activeClass || null);
+      } catch {
+        if (!cancelled) {
+          setLiveClass(null);
+        }
 
-        await LiveClass.updateOne(
-          { _id: liveClass._id },
-          {
-            $set: {
-              status: 'ended',
-              endedAt: Number.isNaN(
-                endedAt.getTime()
-              )
-                ? new Date()
-                : endedAt,
-            },
-          }
+        console.error(
+          'Unable to check ongoing live classes'
+        );
+      } finally {
+        checking = false;
+      }
+    };
+
+    // Check immediately after student login
+    void checkLiveClasses();
+
+    // Check every 30 seconds
+    const interval = window.setInterval(
+      checkLiveClasses,
+      30000
+    );
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [user]);
+
+  // Dismiss live class reminder
+  const handleDismiss = () => {
+    if (!liveClass || joiningRef.current) return;
+
+    dismissedClasses.current.add(liveClass._id);
+
+    setLiveClass(null);
+    setError('');
+  };
+
+  // Join ongoing Zoom class
+  const handleJoin = async () => {
+    if (!liveClass || joiningRef.current) return;
+
+    joiningRef.current = true;
+
+    setJoining(true);
+    setError('');
+
+    const classId = liveClass._id;
+
+    const zoomWindow = window.open(
+      'about:blank',
+      '_blank'
+    );
+
+    if (zoomWindow) {
+      zoomWindow.opener = null;
+    }
+
+    try {
+      const response = await liveClassApi.attend(
+        classId
+      );
+
+      const meetingLink =
+        response.data?.meetingLink;
+
+      if (
+        !response.data?.success ||
+        typeof meetingLink !== 'string'
+      ) {
+        throw new Error(
+          'Meeting link unavailable'
         );
       }
 
-      console.log(
-        `🔴 Zoom meeting ended: ${liveClass.topic}`
+      const url = new URL(meetingLink);
+
+      const isZoomHost =
+        url.hostname === 'zoom.us' ||
+        url.hostname.endsWith('.zoom.us') ||
+        url.hostname === 'zoomgov.com' ||
+        url.hostname.endsWith('.zoomgov.com');
+
+      if (
+        url.protocol !== 'https:' ||
+        !isZoomHost
+      ) {
+        throw new Error(
+          'Invalid Zoom meeting link'
+        );
+      }
+
+      if (zoomWindow && !zoomWindow.closed) {
+        zoomWindow.location.href = url.href;
+      } else {
+        window.location.assign(url.href);
+      }
+
+      dismissedClasses.current.add(classId);
+
+      setLiveClass(null);
+    } catch {
+      zoomWindow?.close();
+
+      setError(
+        'Unable to join the class. Please try again or contact support.'
       );
+    } finally {
+      setJoining(false);
+      joiningRef.current = false;
     }
+  };
 
-    // ======================================
-    // 4. RECORDING COMPLETED
-    // ======================================
-
-    if (
-      body.event === 'recording.completed' &&
-      meeting
-    ) {
-
-      const recording =
-        meeting as unknown as ZoomRecordingsResponse;
-
-      await syncZoomRecordingForLiveClass(
-        liveClass,
-        recording
-      );
-
-      console.log(
-        `🎥 Zoom recording synced: ${liveClass.topic}`
-      );
-    }
-
-    res.json({
-      success: true,
-    });
-
-  } catch (err) {
-
-    console.error(
-      'Zoom webhook error:',
-      err
-    );
-
-    res.status(500).json({
-      success: false,
-      message: 'Unable to process Zoom webhook',
-    });
-
+  // Only display for students
+  if (
+    !user ||
+    user.role !== 'student' ||
+    !liveClass
+  ) {
+    return null;
   }
+
+  const startTime = new Date(
+    liveClass.scheduledAt
+  );
+
+  const endTime = new Date(
+    startTime.getTime() +
+    liveClass.duration * 60 * 1000
+  );
+
+  const formatTime = (date: Date) =>
+    date.toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+      timeZone: 'Europe/London',
+    });
+
+  return createPortal(
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 1000000,
+        background: 'rgba(0,0,0,0.55)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '20px',
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="bi-live-class-title"
+        style={{
+          width: '420px',
+          maxWidth: '100%',
+          maxHeight: '90vh',
+          overflowY: 'auto',
+          padding: '28px',
+          borderRadius: '20px',
+          background: '#ffffff',
+          boxShadow:
+            '0 15px 50px rgba(0,0,0,0.25)',
+          fontFamily: 'Arial, sans-serif',
+          color: '#1f2937',
+          textAlign: 'center',
+          position: 'relative',
+        }}
+      >
+        {/* Close Button */}
+        <button
+          type="button"
+          disabled={joining}
+          onClick={handleDismiss}
+          aria-label="Close reminder"
+          style={{
+            position: 'absolute',
+            top: '12px',
+            right: '15px',
+            border: 'none',
+            background: 'transparent',
+            fontSize: '26px',
+            color: '#64748b',
+            cursor: 'pointer',
+          }}
+        >
+          ×
+        </button>
+
+        {/* Live Status */}
+        <div
+          style={{
+            display: 'inline-block',
+            padding: '7px 15px',
+            background: '#fee2e2',
+            borderRadius: '30px',
+            color: '#dc2626',
+            fontSize: '13px',
+            fontWeight: 700,
+            marginBottom: '15px',
+          }}
+        >
+          🔴 LIVE NOW
+        </div>
+
+        <div
+          style={{
+            fontSize: '45px',
+            marginBottom: '10px',
+          }}
+        >
+          🎥
+        </div>
+
+        <h2
+          id="bi-live-class-title"
+          style={{
+            color: '#17365d',
+            margin: '0 0 12px',
+            fontSize: '24px',
+          }}
+        >
+          Your Live Class Has Started!
+        </h2>
+
+        <p
+          style={{
+            color: '#64748b',
+            fontSize: '14px',
+          }}
+        >
+          Hello {user.name || 'Student'}!
+          Your live class is currently ongoing.
+          You can join the session now.
+        </p>
+
+        {/* Class Details */}
+        <div
+          style={{
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
+            padding: '16px',
+            margin: '20px 0',
+            textAlign: 'left',
+          }}
+        >
+          <p>
+            <strong>Class:</strong>{' '}
+            {liveClass.classNumber}
+          </p>
+
+          <p>
+            <strong>Topic:</strong>{' '}
+            {liveClass.topic}
+          </p>
+
+          <p>
+            <strong>Scheduled start:</strong>{' '}
+            {formatTime(startTime)} UK
+          </p>
+
+          <p>
+            <strong>Scheduled end:</strong>{' '}
+            {formatTime(endTime)} UK
+          </p>
+
+          <p>
+            <strong>Status:</strong>{' '}
+            <span
+              style={{
+                color: '#16a34a',
+                fontWeight: 700,
+              }}
+            >
+              Ongoing
+            </span>
+          </p>
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <p
+            role="alert"
+            style={{
+              color: '#dc2626',
+              fontSize: '13px',
+            }}
+          >
+            {error}
+          </p>
+        )}
+
+        {/* Join Class Button */}
+        <button
+          type="button"
+          disabled={joining}
+          onClick={() => void handleJoin()}
+          style={{
+            width: '100%',
+            padding: '15px',
+            border: 'none',
+            borderRadius: '10px',
+            background: '#17365d',
+            color: '#ffffff',
+            fontSize: '15px',
+            fontWeight: 700,
+            cursor: joining
+              ? 'not-allowed'
+              : 'pointer',
+            opacity: joining ? 0.7 : 1,
+          }}
+        >
+          {joining
+            ? 'Connecting to Zoom...'
+            : 'Join Live Class Now'}
+        </button>
+
+        {/* Join Later */}
+        <button
+          type="button"
+          disabled={joining}
+          onClick={handleDismiss}
+          style={{
+            width: '100%',
+            padding: '12px',
+            border: 'none',
+            background: 'transparent',
+            color: '#64748b',
+            cursor: 'pointer',
+          }}
+        >
+          Join Later
+        </button>
+
+        <p
+          style={{
+            fontSize: '11px',
+            color: '#94a3b8',
+            marginBottom: 0,
+          }}
+        >
+          Powered by Brit Institute
+        </p>
+      </div>
+    </div>,
+    document.body
+  );
 };
+
+export default MeetingReminderPopup;

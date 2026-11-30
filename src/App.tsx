@@ -33,7 +33,6 @@ import AdminAppointments from './pages/admin/AdminAppointments';
 import AdminCurriculum from './pages/admin/AdminCurriculum';
 import AdminActivity from './pages/admin/AdminActivity';
 import AdminPlacementDrive from './pages/admin/AdminPlacementDrive';
-
 // Super Admin
 import SuperAdminLayout from './layouts/SuperAdminLayout';
 import SuperAdminTeachers from './pages/superadmin/SuperAdminTeachers';
