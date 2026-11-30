@@ -181,4 +181,18 @@ export const placementDriveApi = {
   ) => api.patch(`/placement-drive/admin/${id}`, data),
 };
 
+export const chatbotAPI = {
+  ask: (
+    message: string,
+    history: {
+      role: 'user' | 'assistant';
+      content: string;
+    }[] = []
+  ) =>
+    api.post('/chatbot/ask', {
+      message,
+      history,
+    }),
+};
+
 export default api;
