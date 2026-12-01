@@ -500,3 +500,382 @@
   }
 
 }
+
+/* =========================================
+   HUMAN SUPPORT REQUEST FORM
+========================================= */
+
+.bi-support-popup {
+  width: 410px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100dvh - 125px);
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 15px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.22);
+  animation: biWhatsAppOpen 0.2s ease-out;
+}
+
+/* Support Form Header */
+
+.bi-support-header {
+  background: linear-gradient(
+    135deg,
+    #102b50,
+    #174879
+  );
+  color: #ffffff;
+  padding: 18px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.bi-support-header-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bi-support-icon {
+  width: 45px;
+  height: 45px;
+  min-width: 45px;
+  background: rgba(255, 255, 255, 0.13);
+  color: #e7bd58;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bi-support-header h3 {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.bi-support-header p {
+  margin: 4px 0 0;
+  color: #e7bd58;
+  font-size: 11px;
+}
+
+.bi-support-close {
+  background: transparent;
+  color: #ffffff;
+  font-size: 28px;
+  border: none;
+  padding: 4px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Form Body */
+
+.bi-support-form {
+  padding: 18px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+
+.bi-support-form::-webkit-scrollbar {
+  width: 5px;
+}
+
+.bi-support-form::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 8px;
+}
+
+/* Welcome Message */
+
+.bi-support-welcome {
+  margin-bottom: 3px;
+}
+
+.bi-support-welcome h4 {
+  color: #102b50;
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.bi-support-welcome p {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+/* Form Fields */
+
+.bi-support-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.bi-support-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #24364b;
+}
+
+.bi-support-field label span {
+  color: #dc2626;
+}
+
+.bi-support-field input,
+.bi-support-field select,
+.bi-support-field textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  background: #f8fafc;
+  color: #1f2937;
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s,
+              box-shadow 0.2s;
+}
+
+.bi-support-field input,
+.bi-support-field select {
+  min-height: 42px;
+}
+
+.bi-support-field input:focus,
+.bi-support-field select:focus,
+.bi-support-field textarea:focus {
+  border-color: #c4a04e;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(196, 160, 78, 0.12);
+}
+
+.bi-support-field input::placeholder,
+.bi-support-field textarea::placeholder {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.bi-support-field input[readonly] {
+  background: #eef2f6;
+  color: #64748b;
+  cursor: default;
+}
+
+.bi-support-field select {
+  cursor: pointer;
+}
+
+.bi-support-field select option {
+  background: #ffffff;
+  color: #1f2937;
+}
+
+.bi-support-field textarea {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.bi-support-count {
+  font-size: 10px;
+  color: #94a3b8;
+  text-align: right;
+}
+
+/* Account Verification Message */
+
+.bi-support-verification {
+  padding: 11px 12px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  border-left: 3px solid #174879;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.bi-support-verification strong {
+  color: #174879;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bi-support-verification p {
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 6px 0 0;
+}
+
+/* Account Investigation Consent */
+
+.bi-support-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.bi-support-consent input {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  margin: 2px 0 0;
+  accent-color: #128c7e;
+  cursor: pointer;
+}
+
+.bi-support-consent span {
+  font-size: 11px;
+  color: #475569;
+  line-height: 1.6;
+}
+
+/* Validation Error */
+
+.bi-support-error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  padding: 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* Continue to WhatsApp Button */
+
+.bi-support-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px;
+  min-height: 46px;
+  background: #128c7e;
+  color: #ffffff;
+  border: none;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.bi-support-submit:hover {
+  background: #075e54;
+}
+
+/* Submit Instructions */
+
+.bi-support-note {
+  margin: -4px 0 0;
+  text-align: center;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Back To Chatbot */
+
+.bi-support-back {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #dbe3ed;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #174879;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.bi-support-back:hover {
+  background: #e2e8f0;
+}
+
+/* Keep Original WhatsApp Button Visible */
+
+.bi-whatsapp-floating {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.bi-whatsapp-button {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex-shrink: 0;
+}
+
+.bi-whatsapp-button svg {
+  display: block;
+  color: #ffffff;
+  fill: currentColor;
+}
+
+/* Mobile Responsive */
+
+@media (max-width: 480px) {
+
+  .bi-support-popup {
+    width: calc(100vw - 30px);
+    max-width: calc(100vw - 30px);
+    max-height: calc(100dvh - 100px);
+  }
+
+  .bi-support-header {
+    padding: 15px 12px;
+  }
+
+  .bi-support-form {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .bi-support-field input,
+  .bi-support-field select,
+  .bi-support-field textarea {
+    font-size: 16px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .bi-support-popup {
+    animation: none;
+  }
+
+}
