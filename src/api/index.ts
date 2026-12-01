@@ -51,10 +51,30 @@ export const adminApi = {
 
 export const superAdminApi = {
   getStats: () => api.get('/superadmin/stats'),
+
   getTeachers: () => api.get('/superadmin/teachers'),
-  createTeacher: (data: object) => api.post('/superadmin/teachers', data),
-  updateTeacher: (id: string, data: object) => api.put(`/superadmin/teachers/${id}`, data),
-  deleteTeacher: (id: string) => api.delete(`/superadmin/teachers/${id}`),
+
+  createTeacher: (data: object) =>
+    api.post('/superadmin/teachers', data),
+
+  updateTeacher: (id: string, data: object) =>
+    api.put(`/superadmin/teachers/${id}`, data),
+
+  deleteTeacher: (id: string) =>
+    api.delete(`/superadmin/teachers/${id}`),
+
+  updateStudentAttendance: (
+    studentId: string,
+    liveClassId: string,
+    data: {
+      status: 'present' | 'absent';
+      reason: string;
+    }
+  ) =>
+    api.patch(
+      `/superadmin/students/${studentId}/attendance/${liveClassId}`,
+      data
+    ),
 };
 
 // Live Classes
