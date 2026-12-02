@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { batchApi, projectApi } from '../../api';
+import ResourceAccessReport, { ResourceAccessReportTarget } from '../../components/ResourceAccessReport';
 import { formatUkDate } from '../../utils/ukTime';
 
 interface Batch {
@@ -47,6 +48,7 @@ export default function AdminProjects() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editProject, setEditProject] = useState<Project | null>(null);
+  const [accessReport, setAccessReport] = useState<ResourceAccessReportTarget | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [projectFile, setProjectFile] = useState<File | null>(null);
   const [error, setError] = useState('');
@@ -200,13 +202,21 @@ export default function AdminProjects() {
                     )}
                   </td>
                   <td style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{formatUkDate(project.createdAt)}</td>
-                  <td><div className="actions-row"><button className="btn btn-secondary btn-sm" onClick={() => openEdit(project)}>Edit</button><button className="btn btn-danger btn-sm" onClick={() => handleDelete(project)}>Delete</button></div></td>
+                  <td>
+                    <div className="actions-row">
+                      <button className="btn btn-secondary btn-sm" onClick={() => setAccessReport({ id: project._id, title: project.name, isDownload: project.resourceType === 'zip' })}>Learner access</button>
+                      <button className="btn btn-secondary btn-sm" onClick={() => openEdit(project)}>Edit</button>
+                      <button className="btn btn-danger btn-sm" onClick={() => handleDelete(project)}>Delete</button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+
+      {accessReport && <ResourceAccessReport collection="projects" target={accessReport} onClose={() => setAccessReport(null)} />}
 
       {showModal && (
         <div className="modal-overlay" onClick={event => { if (event.target === event.currentTarget) setShowModal(false); }}>

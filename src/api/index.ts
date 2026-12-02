@@ -128,6 +128,26 @@ export const projectApi = {
   download: (id: string) => api.get(`/projects/${id}/download`, { responseType: 'blob' }),
 };
 
+export type ResourceCollection = 'study-materials' | 'projects';
+
+export interface ResourceAccess {
+  firstOpenedAt: string | null;
+  firstDownloadedAt: string | null;
+}
+
+export interface LearnerResourceAccess extends ResourceAccess {
+  _id: string;
+  name: string;
+  username: string;
+}
+
+export const resourceAccessApi = {
+  open: (collection: ResourceCollection, id: string) =>
+    api.post<{ access: ResourceAccess }>(`/${collection}/${id}/access`),
+  report: (collection: ResourceCollection, id: string) =>
+    api.get<{ learners: LearnerResourceAccess[] }>(`/${collection}/${id}/access`),
+};
+
 // Assignments
 export const assignmentApi = {
   getAll: (batch?: string) => api.get('/assignments', { params: batch ? { batch } : undefined }),

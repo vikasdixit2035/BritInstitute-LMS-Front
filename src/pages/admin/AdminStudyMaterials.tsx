@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { batchApi, studyMaterialApi } from '../../api';
+import ResourceAccessReport, { ResourceAccessReportTarget } from '../../components/ResourceAccessReport';
 import { formatUkDate } from '../../utils/ukTime';
 
 interface Batch {
@@ -38,6 +39,7 @@ export default function AdminStudyMaterials() {
   const [selectedBatch, setSelectedBatch] = useState('all');
   const [showModal, setShowModal] = useState(false);
   const [editMaterial, setEditMaterial] = useState<StudyMaterial | null>(null);
+  const [accessReport, setAccessReport] = useState<ResourceAccessReportTarget | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -193,6 +195,7 @@ export default function AdminStudyMaterials() {
                     <td style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{formatUkDate(material.createdAt)}</td>
                     <td>
                       <div className="actions-row">
+                        <button className="btn btn-secondary btn-sm" onClick={() => setAccessReport({ id: material._id, title: material.title })}>Learner access</button>
                         <button className="btn btn-secondary btn-sm" onClick={() => openEdit(material)}>Edit</button>
                         <button className="btn btn-danger btn-sm" onClick={() => handleDelete(material._id)}>Delete</button>
                       </div>
@@ -204,6 +207,8 @@ export default function AdminStudyMaterials() {
           </table>
         </div>
       )}
+
+      {accessReport && <ResourceAccessReport collection="study-materials" target={accessReport} onClose={() => setAccessReport(null)} />}
 
       {showModal && (
         <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) setShowModal(false); }}>
