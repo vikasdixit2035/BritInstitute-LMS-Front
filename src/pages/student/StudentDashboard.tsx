@@ -160,8 +160,14 @@ interface Curriculum {
 interface StudentPortalSummary {
   metrics: {
     learningProgress: number;
-    attendanceRate: number;
-    recordingCompletion: number;
+   attendanceRate: number;
+recordingCompletion: number;
+
+liveAttendancePercentage?: number;
+recordedCompleted?: number;
+recordedOnlyClasses?: number;
+coveredClasses?: number;
+overallCoveragePercentage?: number;
     assignmentCompletion: number;
     totalLiveClasses: number;
     ongoingClasses: number;
@@ -261,7 +267,6 @@ export default function StudentDashboard() {
   const [attendingId, setAttendingId] = useState<string | null>(null);
   const [expandedLecture, setExpandedLecture] = useState<string | null>(null);
   const [expandedFoundation, setExpandedFoundation] = useState<string | null>(null);
-  const [watchTime, setWatchTime] = useState<Record<string, number>>({});
 
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [reschedulingBooking, setReschedulingBooking] = useState<Booking | null>(null);
@@ -295,7 +300,7 @@ const [feedbackError, setFeedbackError] =
   const [certificateMessage, setCertificateMessage] = useState('');
   const [downloadingProjectId, setDownloadingProjectId] = useState<string | null>(null);
 
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   const courseId = (user?.enrolledCourse as { _id?: string } | undefined)?._id;
   const courseTitle = (user?.enrolledCourse as { title?: string } | undefined)?.title || 'Your programme';
 
@@ -351,32 +356,31 @@ const [feedbackError, setFeedbackError] =
       setResumeFile(null);
       if (resumeInputRef.current) resumeInputRef.current.value = '';
 
-      const wt: Record<string, number> = {};
-      lv.data.lectures.forEach((l: Lecture) => { wt[l._id] = l.watchDuration || 0; });
-      setWatchTime(wt);
     } catch (err) {
       console.error(err);
     } finally { setLoading(false); }
   }, [courseId]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+  const refreshAttendance = useCallback(async () => {
+  try {
+    const [summary, recordings] = await Promise.all([
+      studentPortalApi.getSummary(),
+      recordedApi.getMine(),
+    ]);
 
-  useEffect(() => {
-    if (expandedLecture) {
-      timerRef.current = setInterval(() => {
-        setWatchTime(prev => {
-          const current = (prev[expandedLecture] || 0) + 1;
-          if (current % 10 === 0 || current === 600) {
-            recordedApi.updateProgress(expandedLecture, { watchDuration: current, isCompleted: current >= 600 }).catch(console.error);
-          }
-          return { ...prev, [expandedLecture]: current };
-        });
-      }, 1000);
-    } else if (timerRef.current) {
-      clearInterval(timerRef.current);
-    }
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [expandedLecture]);
+    setPortalSummary(summary.data.summary);
+    setLectures(recordings.data.lectures);
+
+
+    setPortalError('');
+  } catch (error) {
+    console.error('Attendance refresh failed:', error);
+    setPortalError('Unable to refresh attendance.');
+  }
+}, []);
+
+ 
 
   useEffect(() => {
     if (!showBookingModal || !bookingForm.mentor || !bookingForm.date) {
@@ -735,18 +739,34 @@ const handleSubmitFeedback = async () => {
     .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
     .slice(0, 5);
 
-  const localFinishedClassCount = attendedClasses.length + missedClasses.length;
-  const localAttendanceRate = localFinishedClassCount ? Math.round((attendedClasses.length / localFinishedClassCount) * 100) : 0;
+  const allFinishedClasses = liveClasses.filter(isClassFinished);
+  const allAttendedClasses = allFinishedClasses.filter(
+    cls => cls.attendance === 'present'
+  );
+  const localFinishedClassCount = allFinishedClasses.length;
+  const localAttendanceRate = localFinishedClassCount
+    ? Math.round((allAttendedClasses.length / localFinishedClassCount) * 100)
+    : 0;
   const localSubmittedAssignments = assignments.filter(a => !!a.submission).length;
   const localPendingAssignments = assignments.length - localSubmittedAssignments;
-  const localCompletedLectures = lectures.filter(l => l.isCompleted || (watchTime[l._id] || 0) >= 600).length;
+const localCompletedLectures = lectures.filter(
+  l => l.isCompleted === true
+).length;
   const localCurriculumTopics = curriculum?.modules.reduce((sum, module) => sum + module.topics.length, 0) || 0;
   const localScheduledTopics = curriculum?.modules.reduce((sum, module) => sum + module.topics.filter(topic => !!topic.scheduledAt).length, 0) || 0;
   const totalTrackedItems = Math.max(1, liveClasses.length + lectures.length + assignments.length);
-  const localLearningProgress = clampPercent(Math.round(((attendedClasses.length + localCompletedLectures + localSubmittedAssignments) / totalTrackedItems) * 100));
+  const localLearningProgress = clampPercent(Math.round(((allAttendedClasses.length + localCompletedLectures + localSubmittedAssignments) / totalTrackedItems) * 100));
   const metrics = portalSummary?.metrics;
   const finishedClassCount = metrics?.finishedClasses ?? localFinishedClassCount;
   const attendanceRate = metrics?.attendanceRate ?? localAttendanceRate;
+  const overallAttendance =
+  metrics?.overallCoveragePercentage ?? null;
+
+const recordedAttendance =
+  metrics?.recordedOnlyClasses ?? null;
+
+const overallAttendedClasses =
+  metrics?.coveredClasses ?? null;
   const submittedAssignments = metrics?.submittedAssignments ?? localSubmittedAssignments;
   const pendingAssignments = metrics?.pendingAssignments ?? localPendingAssignments;
   const completedLectures = metrics?.completedLectures ?? localCompletedLectures;
@@ -960,9 +980,8 @@ const handleSubmitFeedback = async () => {
         ) : lectures.map((lecture, idx) => {
           const typeInfo = VIDEO_TYPE_INFO[lecture.videoType] || VIDEO_TYPE_INFO.other;
           const isExpanded = expandedLecture === lecture._id;
-          const currentDuration = watchTime[lecture._id] || 0;
-          const isCompleted = lecture.isCompleted || currentDuration >= 600;
-          const progress = clampPercent(Math.round((currentDuration / 600) * 100));
+          const isCompleted = lecture.isCompleted === true;
+          const progress = isCompleted ? 100 : 0;
 
           return (
             <article key={lecture._id} className={`student-recording-card${isCompleted ? ' completed' : ''}`}>
@@ -983,7 +1002,11 @@ const handleSubmitFeedback = async () => {
               </div>
               {isExpanded && (
                 <div className="student-player-wrap">
-                  <RecordedLecturePlayer lecture={lecture} initialPosition={lecture.lastPosition || 0} />
+               <RecordedLecturePlayer
+  lecture={lecture}
+  initialPosition={lecture.lastPosition || 0}
+  onProgressSaved={refreshAttendance}
+/>
                 </div>
               )}
             </article>
@@ -1087,9 +1110,11 @@ const handleSubmitFeedback = async () => {
 
       <div className="student-overview-grid">
         <div className="student-overview-card">
-          <span>Attendance</span>
-          <strong>{attendanceRate}%</strong>
-          <small>{finishedClassCount} completed classes tracked</small>
+          <span>Overall Attendance</span>
+          <strong>{overallAttendance === null ? '—' : `${overallAttendance}%`}</strong>
+          <small>{overallAttendedClasses ?? '—'} / {finishedClassCount} classes covered</small>
+          <small>Live Attendance: {metrics ? `${attendanceRate}%` : '—'}</small>
+          <small>Recorded Attendance: {recordedAttendance ?? '—'} classes</small>
         </div>
         <div className="student-overview-card">
           <span>Recorded Lectures</span>

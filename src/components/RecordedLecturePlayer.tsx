@@ -36,6 +36,7 @@ interface RecordedLecturePlayerProps {
   lecture: RecordedLectureLike;
   initialPosition?: number;
   streamKind?: 'recorded' | 'foundation';
+  onProgressSaved?: () => void | Promise<void>;
 }
 
 const getYouTubeId = (url: string): string | null => {
@@ -92,7 +93,12 @@ const getEmbedUrl = (lecture: RecordedLectureLike) => {
   return url;
 };
 
-export default function RecordedLecturePlayer({ lecture, initialPosition = 0, streamKind = 'recorded' }: RecordedLecturePlayerProps) {
+export default function RecordedLecturePlayer({
+  lecture,
+  initialPosition = 0,
+  streamKind = 'recorded',
+  onProgressSaved,
+}: RecordedLecturePlayerProps) {
   const { user } = useAuth();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastSavedPositionRef = useRef(Math.max(0, initialPosition));
@@ -128,16 +134,40 @@ export default function RecordedLecturePlayer({ lecture, initialPosition = 0, st
   const embedUrl = getEmbedUrl(lecture);
   const watermark = user ? `${user.name || user.username} • ${user.username}` : 'Protected playback';
 
-  const savePosition = useCallback((position: number, isCompleted = false) => {
-    if (streamKind !== 'recorded' || !lecture._id || !Number.isFinite(position)) return;
+const savePosition = useCallback(
+  async (position: number, isCompleted = false) => {
+    if (
+      streamKind !== 'recorded' ||
+      !lecture._id ||
+      !Number.isFinite(position)
+    ) {
+      return;
+    }
+
     const safePosition = Math.max(0, position);
+
     lastSavedPositionRef.current = safePosition;
-    recordedApi.updateProgress(lecture._id, {
-      watchDuration: Math.floor(safePosition),
-      isCompleted,
-      playbackPosition: isCompleted ? 0 : safePosition,
-    }).catch(() => undefined);
-  }, [lecture._id, streamKind]);
+
+    try {
+      const response = await recordedApi.updateProgress(
+        lecture._id,
+        {
+          watchDuration: Math.floor(safePosition),
+          isCompleted,
+          playbackPosition: isCompleted ? 0 : safePosition,
+        }
+      );
+
+      if (response.data?.success && isCompleted) {
+        await onProgressSaved?.();
+      }
+    } catch (error) {
+      console.error('Recording progress save failed:', error);
+      setVideoError('Unable to save recording progress.');
+    }
+  },
+  [lecture._id, streamKind, onProgressSaved]
+);
 
   useEffect(() => {
     setResumePosition(Math.max(0, initialPosition));
@@ -389,7 +419,13 @@ export default function RecordedLecturePlayer({ lecture, initialPosition = 0, st
               const video = videoRef.current;
               if (video && !video.ended) savePosition(video.currentTime);
             }}
-            onEnded={() => savePosition(0, true)}
+        onEnded={() => {
+  const video = videoRef.current;
+
+  if (video) {
+    void savePosition(video.currentTime, true);
+  }
+}}
           >
             <source src={videoUrl} type={usesProtectedStream || isFoundationZoom ? 'video/mp4' : undefined} />
           </video>
