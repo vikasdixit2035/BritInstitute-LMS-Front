@@ -47,7 +47,7 @@ export default function ResourceAccessReport({ collection, target, onClose }: {
       ) : (
         <div className="table-wrapper">
           <table>
-            <thead><tr><th>Learner</th><th>Status</th><th>{target.isDownload ? 'First download (UK)' : 'First opened (UK)'}</th></tr></thead>
+            <thead><tr><th>Learner</th><th>Status</th><th>First download (UK)</th></tr></thead>
             <tbody>
               {learners.map((learner) => {
                 const date = target.isDownload ? learner.firstDownloadedAt : learner.firstOpenedAt;

@@ -601,7 +601,7 @@ const handleSubmitFeedback = async () => {
         setProjects(current => current.map(project => project._id === id ? { ...project, access: data.access } : project));
       }
     } catch {
-      setResourceErrors(current => ({ ...current, [collection]: 'Unable to record this link opening. Open the link again to retry.' }));
+      setResourceErrors(current => ({ ...current, [collection]: 'Unable to update download status. Open the link again to retry.' }));
     }
   };
 
