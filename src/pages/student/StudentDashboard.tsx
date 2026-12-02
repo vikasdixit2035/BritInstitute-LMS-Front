@@ -115,6 +115,13 @@ interface Booking {
   dateTime: string;
   status: 'pending' | 'accepted' | 'completed' | 'cancelled';
   meetingLink?: string;
+  duration?: number;
+  feedback?: {
+  rating: number;
+  queryResolved: 'yes' | 'partially' | 'no';
+  comment: string;
+  submittedAt: string;
+};
 }
 
 interface MentorSlot {
@@ -256,6 +263,23 @@ export default function StudentDashboard() {
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [bookingSaving, setBookingSaving] = useState(false);
   const [bookingError, setBookingError] = useState('');
+  const [feedbackBooking, setFeedbackBooking] =
+  useState<Booking | null>(null);
+
+const [feedbackRating, setFeedbackRating] =
+  useState(0);
+
+const [feedbackResolved, setFeedbackResolved] =
+  useState<'yes' | 'partially' | 'no'>('yes');
+
+const [feedbackComment, setFeedbackComment] =
+  useState('');
+
+const [feedbackSaving, setFeedbackSaving] =
+  useState(false);
+
+const [feedbackError, setFeedbackError] =
+  useState('');
   const [submissionModal, setSubmissionModal] = useState<Assignment | null>(null);
   const [submissionSaving, setSubmissionSaving] = useState(false);
   const [submissionError, setSubmissionError] = useState('');
@@ -416,6 +440,79 @@ export default function StudentDashboard() {
       dateTime: field === 'topic' ? prev.dateTime : '',
     }));
   };
+
+
+const openFeedbackModal = (booking: Booking) => {
+  setFeedbackBooking(booking);
+  setFeedbackRating(0);
+  setFeedbackResolved('yes');
+  setFeedbackComment('');
+  setFeedbackError('');
+};
+
+const closeFeedbackModal = () => {
+  if (feedbackSaving) return;
+
+  setFeedbackBooking(null);
+  setFeedbackRating(0);
+  setFeedbackResolved('yes');
+  setFeedbackComment('');
+  setFeedbackError('');
+};
+
+const handleSubmitFeedback = async () => {
+  if (!feedbackBooking || feedbackSaving) return;
+
+  if (feedbackRating < 1 || feedbackRating > 5) {
+    setFeedbackError('Please select a rating.');
+    return;
+  }
+
+  setFeedbackSaving(true);
+  setFeedbackError('');
+
+  try {
+    const response = await sessionApi.submitFeedback(
+      feedbackBooking._id,
+      {
+        rating: feedbackRating,
+        queryResolved: feedbackResolved,
+        comment: feedbackComment,
+      }
+    );
+
+    setBookings(previous =>
+      previous.map(booking =>
+        booking._id === feedbackBooking._id
+          ? {
+              ...booking,
+              feedback: response.data.feedback,
+            }
+          : booking
+      )
+    );
+
+    setFeedbackBooking(null);
+
+  } catch (error) {
+    const apiError = error as {
+      response?: {
+        data?: {
+          message?: string;
+        };
+      };
+    };
+
+    setFeedbackError(
+      apiError.response?.data?.message ||
+      'Unable to submit feedback.'
+    );
+
+  } finally {
+    setFeedbackSaving(false);
+  }
+};
+
 
   const handleCreateBooking = async () => {
     if (!bookingForm.mentor || !bookingForm.topic || !bookingForm.dateTime) {
@@ -1111,53 +1208,173 @@ export default function StudentDashboard() {
     </>
   );
 
-  const renderSessions = () => (
-    <>
-      <section className="student-page-hero split">
-        <div>
-          <span className="student-eyebrow">Mentor support</span>
-          <h1>One-to-one sessions</h1>
-          <p>Book personal guidance for doubts, projects, interview prep, and portfolio feedback.</p>
-        </div>
-        <button className="btn btn-primary" onClick={() => openBookingModal()}>Book New Session</button>
-      </section>
+ 
+const renderSessions = () => (
+  <>
+    <section className="student-page-hero split">
+      <div>
+        <span className="student-eyebrow">
+          Mentor support
+        </span>
 
-      <div className="student-stack">
-        {bookings.length === 0 ? (
-          <div className="student-empty-panel">
-            <div className="student-empty-mark">MT</div>
-            <h3>No sessions scheduled</h3>
-            <p>Request a focused mentor session whenever you need help with a concept or project.</p>
-            <button className="btn btn-primary btn-sm" onClick={() => openBookingModal()}>Book First Session</button>
-          </div>
-        ) : bookings.map(booking => (
-          <article key={booking._id} className={`student-session-card ${booking.status}`}>
-            <div>
-              <div className="student-row-meta">
-                <span className={`student-pill ${booking.status === 'accepted' ? 'success' : booking.status === 'pending' ? 'warning' : 'neutral'}`}>
-                  {booking.status}
-                </span>
-                <span className="student-pill neutral">ID {booking._id.slice(-6)}</span>
-              </div>
-              <h3>{booking.topic}</h3>
-              <p>Mentor: <strong>{booking.mentor.name}</strong> • {formatDateTime(booking.dateTime)}</p>
+        <h1>One-to-one sessions</h1>
+
+        <p>
+          Book personal guidance for doubts, projects,
+          interview prep, and portfolio feedback.
+        </p>
+      </div>
+
+      <button
+        className="btn btn-primary"
+        onClick={() => openBookingModal()}
+      >
+        Book New Session
+      </button>
+    </section>
+
+    <div className="student-stack">
+      {bookings.length === 0 ? (
+        <div className="student-empty-panel">
+          <div className="student-empty-mark">MT</div>
+
+          <h3>No sessions scheduled</h3>
+
+          <p>
+            Request a focused mentor session whenever
+            you need help with a concept or project.
+          </p>
+
+          <button
+            className="btn btn-primary btn-sm"
+            onClick={() => openBookingModal()}
+          >
+            Book First Session
+          </button>
+        </div>
+      ) : bookings.map(booking => (
+        <article
+          key={booking._id}
+          className={`student-session-card ${booking.status}`}
+        >
+          <div>
+            <div className="student-row-meta">
+              <span
+                className={`student-pill ${
+                  booking.status === 'accepted' ||
+                  booking.status === 'completed'
+                    ? 'success'
+                    : booking.status === 'pending'
+                      ? 'warning'
+                      : 'neutral'
+                }`}
+              >
+                {booking.status}
+              </span>
+
+              <span className="student-pill neutral">
+                ID {booking._id.slice(-6)}
+              </span>
             </div>
-            <div className="student-card-actions">
-              {booking.status === 'accepted' && booking.meetingLink && (
-                <button className="btn btn-primary btn-sm" onClick={() => window.open(booking.meetingLink, '_blank')}>Join Session</button>
+
+            <h3>{booking.topic}</h3>
+
+            <p>
+              Mentor: <strong>{booking.mentor.name}</strong>
+              {' • '}
+              {formatDateTime(booking.dateTime)}
+            </p>
+
+            {booking.status === 'completed' &&
+              booking.feedback && (
+                <div
+                  style={{
+                    marginTop: '10px',
+                    fontSize: '13px',
+                    color: '#d4a017',
+                  }}
+                >
+                  {'★'.repeat(booking.feedback.rating)}
+                  {'☆'.repeat(5 - booking.feedback.rating)}
+                  {' '}
+                  ({booking.feedback.rating}/5)
+                </div>
               )}
-              {(booking.status === 'pending' || booking.status === 'accepted') && (
+          </div>
+
+          <div className="student-card-actions">
+
+            {booking.status === 'accepted' &&
+              booking.meetingLink && (
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={() =>
+                    window.open(
+                      booking.meetingLink,
+                      '_blank'
+                    )
+                  }
+                >
+                  Join Session
+                </button>
+              )}
+
+            {(booking.status === 'pending' ||
+              booking.status === 'accepted') && (
                 <>
-                  <button className="btn btn-secondary btn-sm" onClick={() => openBookingModal(booking)}>Reschedule</button>
-                  <button className="btn btn-danger btn-sm" onClick={() => handleCancelBooking(booking._id)}>Cancel</button>
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={() =>
+                      openBookingModal(booking)
+                    }
+                  >
+                    Reschedule
+                  </button>
+
+                  <button
+                    className="btn btn-danger btn-sm"
+                    onClick={() =>
+                      handleCancelBooking(booking._id)
+                    }
+                  >
+                    Cancel
+                  </button>
                 </>
               )}
-            </div>
-          </article>
-        ))}
-      </div>
-    </>
-  );
+
+            {/* Feedback button for completed sessions */}
+            {booking.status === 'completed' &&
+              !booking.feedback && (
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={() =>
+                    openFeedbackModal(booking)
+                  }
+                >
+                  Give Feedback
+                </button>
+              )}
+
+            {/* Feedback already submitted */}
+            {booking.status === 'completed' &&
+              booking.feedback && (
+                <span
+                  className="student-pill success"
+                  style={{
+                    padding: '8px 12px',
+                  }}
+                >
+                  ✓ Feedback Submitted
+                </span>
+              )}
+
+          </div>
+        </article>
+      ))}
+    </div>
+  </>
+);
+
 
   const renderPerformance = () => (
     <>
@@ -1874,6 +2091,215 @@ export default function StudentDashboard() {
           </button>
         </div>
       )}
+
+
+
+{feedbackBooking && (
+  <div
+    className="modal-overlay"
+    onClick={e => {
+      if (e.target === e.currentTarget) {
+        closeFeedbackModal();
+      }
+    }}
+  >
+    <div
+      className="modal student-booking-modal"
+      style={{ maxWidth: '540px' }}
+      role="dialog"
+      aria-label="Mentoring Session Feedback"
+    >
+      <div className="modal-header">
+        <div>
+          <h2>Mentoring Session Feedback</h2>
+          <p className="student-modal-subtitle">
+            Share your one-to-one mentoring experience.
+          </p>
+        </div>
+
+        <button
+          className="modal-close"
+          onClick={closeFeedbackModal}
+          disabled={feedbackSaving}
+        >
+          X
+        </button>
+      </div>
+
+      {feedbackError && (
+        <div className="alert alert-error">
+          {feedbackError}
+        </div>
+      )}
+
+      <div
+        style={{
+          padding: '16px',
+          background: 'var(--bg-secondary, #f8fafc)',
+          borderRadius: '10px',
+          marginBottom: '20px',
+        }}
+      >
+        <p>
+          <strong>Topic:</strong>{' '}
+          {feedbackBooking.topic}
+        </p>
+
+        <p>
+          <strong>Duration:</strong>{' '}
+          {feedbackBooking.duration || 30} minutes
+        </p>
+
+        <p>
+          <strong>Status:</strong>{' '}
+          <span style={{ color: '#16a34a' }}>
+            Completed
+          </span>
+        </p>
+      </div>
+
+      <div className="form-group">
+        <label className="form-label">
+          How would you rate your mentoring session?
+        </label>
+
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            gap: '12px',
+            padding: '15px 0',
+          }}
+        >
+          {[1, 2, 3, 4, 5].map(star => (
+            <button
+              key={star}
+              type="button"
+              aria-label={`Rate ${star} out of 5`}
+              aria-pressed={feedbackRating === star}
+              disabled={feedbackSaving}
+              onClick={() => setFeedbackRating(star)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: '36px',
+                color:
+                  feedbackRating >= star
+                    ? '#d4a017'
+                    : '#cbd5e1',
+              }}
+            >
+              ★
+            </button>
+          ))}
+        </div>
+
+        <p
+          style={{
+            textAlign: 'center',
+            fontSize: '13px',
+            color: 'var(--text-muted)',
+          }}
+        >
+          {[
+            'Select your rating',
+            'Poor',
+            'Fair',
+            'Good',
+            'Very Good',
+            'Excellent',
+          ][feedbackRating]}
+        </p>
+      </div>
+
+      <div className="form-group">
+        <label className="form-label">
+          Was your query resolved?
+        </label>
+
+        <select
+          className="form-select"
+          value={feedbackResolved}
+          disabled={feedbackSaving}
+          onChange={e =>
+            setFeedbackResolved(
+              e.target.value as
+                | 'yes'
+                | 'partially'
+                | 'no'
+            )
+          }
+        >
+          <option value="yes">
+            Yes, completely
+          </option>
+
+          <option value="partially">
+            Partially
+          </option>
+
+          <option value="no">
+            No
+          </option>
+        </select>
+      </div>
+
+      <div className="form-group">
+        <label className="form-label">
+          Additional feedback (optional)
+        </label>
+
+        <textarea
+          className="form-input"
+          rows={4}
+          maxLength={2000}
+          placeholder="Tell us about your mentoring experience..."
+          value={feedbackComment}
+          disabled={feedbackSaving}
+          onChange={e =>
+            setFeedbackComment(e.target.value)
+          }
+          style={{
+            resize: 'vertical',
+            width: '100%',
+          }}
+        />
+
+        <small
+          style={{
+            color: 'var(--text-muted)',
+          }}
+        >
+          {feedbackComment.length}/2000 characters
+        </small>
+      </div>
+
+      <div className="modal-footer">
+        <button
+          className="btn btn-secondary"
+          onClick={closeFeedbackModal}
+          disabled={feedbackSaving}
+        >
+          Cancel
+        </button>
+
+        <button
+          className="btn btn-primary"
+          onClick={handleSubmitFeedback}
+          disabled={
+            feedbackSaving ||
+            feedbackRating === 0
+          }
+        >
+          {feedbackSaving
+            ? 'Submitting...'
+            : 'Submit Feedback'}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
 
       {showBookingModal && (
         <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) closeBookingModal(); }}>

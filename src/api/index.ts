@@ -164,6 +164,14 @@ export const sessionApi = {
   create: (data: object) => api.post('/sessions', data),
   reschedule: (id: string, data: object) => api.patch(`/sessions/${id}/reschedule`, data),
   cancel: (id: string) => api.patch(`/sessions/${id}/cancel`),
+  submitFeedback: (
+  id: string,
+  data: {
+    rating: number;
+    queryResolved: 'yes' | 'partially' | 'no';
+    comment: string;
+  }
+) => api.post(`/sessions/${id}/feedback`, data),
   // Admin methods
   adminGetAll: () => api.get('/sessions/admin'),
   adminUpdate: (id: string, data: object) => api.patch(`/sessions/admin/${id}`, data),

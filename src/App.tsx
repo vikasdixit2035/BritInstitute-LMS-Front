@@ -9,6 +9,7 @@ import {
 
 import { AuthProvider, useAuth } from './context/AuthContext';
 import MeetingReminderPopup from './components/MeetingReminderPopup';
+import AppointmentNotification from './components/AppointmentNotification';
 
 // WhatsApp Support - NEW
 import WhatsAppSupport from './components/WhatsAppSupport';
@@ -477,7 +478,10 @@ export default function App() {
 
         <MeetingReminderPopup />
 
+        <AppointmentNotification />
+
       </AuthProvider>
     </BrowserRouter>
   );
+
 }

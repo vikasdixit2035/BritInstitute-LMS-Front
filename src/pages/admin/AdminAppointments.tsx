@@ -13,6 +13,12 @@ interface Booking {
   meetingLink?: string;
   zoomStartUrl?: string;
   createdAt: string;
+  feedback?: {
+    rating: number;
+    queryResolved: 'yes' | 'partially' | 'no';
+    comment: string;
+    submittedAt: string;
+  };
 }
 
 export default function AdminAppointments() {
@@ -26,6 +32,7 @@ export default function AdminAppointments() {
   const fetchBookings = async () => {
     try {
       setLoading(true);
+      setError('');
       const res = await sessionApi.adminGetAll();
       setBookings(res.data.bookings);
       const nextScheduleInput: { [key: string]: string } = {};
@@ -126,6 +133,7 @@ export default function AdminAppointments() {
                 <th>Topic</th>
                 <th>Scheduled At</th>
                 <th>Status</th>
+                <th>Feedback</th>
                 <th>Meet Link / Actions</th>
               </tr>
             </thead>
@@ -153,6 +161,33 @@ export default function AdminAppointments() {
                     <span className={`badge ${getStatusBadgeClass(b.status)}`} style={{ textTransform: 'capitalize' }}>
                       {b.status}
                     </span>
+                  </td>
+                  <td style={{ minWidth: '210px', maxWidth: '300px', verticalAlign: 'top' }}>
+                    {b.feedback ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span aria-hidden="true" style={{ color: '#d4a017', fontSize: '18px', whiteSpace: 'nowrap' }}>
+                            {Array.from({ length: 5 }, (_, i) => i < b.feedback!.rating ? '★' : '☆').join('')}
+                          </span>
+                          <strong>{b.feedback.rating}/5</strong>
+                        </div>
+                        <div style={{ fontSize: '12px' }}>
+                          Query resolved: <strong style={{ color: b.feedback.queryResolved === 'yes' ? 'var(--success)' : b.feedback.queryResolved === 'no' ? '#dc2626' : '#b7791f' }}>
+                            {b.feedback.queryResolved === 'yes' ? 'Yes' : b.feedback.queryResolved === 'partially' ? 'Partially' : 'No'}
+                          </strong>
+                        </div>
+                        <div style={{ fontSize: '12px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                          {b.feedback.comment || 'No additional comments.'}
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                          Submitted: {formatUkDateTime(b.feedback.submittedAt)}
+                        </div>
+                      </div>
+                    ) : (
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        {b.status === 'completed' ? 'Awaiting student feedback' : 'Not available yet'}
+                      </span>
+                    )}
                   </td>
                   <td>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
