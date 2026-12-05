@@ -100,6 +100,10 @@ export default function RecordedLecturePlayer({
   onProgressSaved,
 }: RecordedLecturePlayerProps) {
   const { user } = useAuth();
+  const heartbeatSession = useRef(Math.random().toString(36).slice(2) + Date.now());
+  const lastHeartbeatSent = useRef(0);
+  const saving = useRef(false);
+  const credited = useRef(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastSavedPositionRef = useRef(Math.max(0, initialPosition));
   const [streamToken, setStreamToken] = useState('');
@@ -135,7 +139,7 @@ export default function RecordedLecturePlayer({
   const watermark = user ? `${user.name || user.username} • ${user.username}` : 'Protected playback';
 
 const savePosition = useCallback(
-  async (position: number, isCompleted = false) => {
+  async (position: number, playing = false) => {
     if (
       streamKind !== 'recorded' ||
       !lecture._id ||
@@ -148,23 +152,19 @@ const savePosition = useCallback(
 
     lastSavedPositionRef.current = safePosition;
 
+    if (saving.current) return;
+    saving.current = true;
     try {
-      const response = await recordedApi.updateProgress(
-        lecture._id,
-        {
-          watchDuration: Math.floor(safePosition),
-          isCompleted,
-          playbackPosition: isCompleted ? 0 : safePosition,
-        }
-      );
-
-      if (response.data?.success && isCompleted) {
+      const payload = { watchDuration: 0, isCompleted: false, playbackPosition: safePosition, playbackSessionId: heartbeatSession.current, playing };
+      const response = await recordedApi.updateProgress(lecture._id, payload);
+      if (response.data?.success && response.data?.progress?.isCompleted && !credited.current) {
+        credited.current = true;
         await onProgressSaved?.();
       }
     } catch (error) {
       console.error('Recording progress save failed:', error);
-      setVideoError('Unable to save recording progress.');
-    }
+    } finally { saving.current = false; }
+
   },
   [lecture._id, streamKind, onProgressSaved]
 );
@@ -204,8 +204,9 @@ const savePosition = useCallback(
   const handleTimeUpdate = () => {
     const video = videoRef.current;
     if (!video) return;
-    if (Math.abs(video.currentTime - lastSavedPositionRef.current) >= 5) {
-      savePosition(video.currentTime);
+    if (!video.paused && !video.seeking && !video.ended && Date.now() - lastHeartbeatSent.current >= 5000) {
+      lastHeartbeatSent.current = Date.now();
+      void savePosition(video.currentTime, true);
     }
   };
 
@@ -411,6 +412,8 @@ const savePosition = useCallback(
             title={lecture.title}
             onContextMenu={(event) => event.preventDefault()}
             onTimeUpdate={handleTimeUpdate}
+            onSeeking={() => { heartbeatSession.current = Math.random().toString(36).slice(2) + Date.now(); }}
+            onPlay={() => { heartbeatSession.current = Math.random().toString(36).slice(2) + Date.now(); lastHeartbeatSent.current = 0; }}
             onLoadedMetadata={() => setVideoError('')}
             onError={() => setVideoError(isFoundationZoom
               ? 'Zoom playback could not start yet. Please close and reopen this video once.'
@@ -423,7 +426,7 @@ const savePosition = useCallback(
   const video = videoRef.current;
 
   if (video) {
-    void savePosition(video.currentTime, true);
+    void savePosition(video.currentTime, false);
   }
 }}
           >

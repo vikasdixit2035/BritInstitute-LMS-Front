@@ -11,15 +11,11 @@ import {
   foundationApi,
   studyMaterialApi,
   projectApi,
-  ResourceAccess,
-  ResourceCollection,
-  resourceAccessApi,
   placementDriveApi,
 } from '../../api';
 import BrandLogo from '../../components/BrandLogo';
 import RecordedLecturePlayer from '../../components/RecordedLecturePlayer';
 import ChangePasswordForm from '../../components/ChangePasswordForm';
-import ResourceAccessBadge from '../../components/ResourceAccessBadge';
 import { formatUkDate, formatUkDateTime, formatUkTime, toUkDateInputValue } from '../../utils/ukTime';
 
 type MainView =
@@ -73,7 +69,6 @@ interface StudyMaterial {
   materialType: string;
   order: number;
   createdAt: string;
-  access?: ResourceAccess;
 }
 
 interface Project {
@@ -85,7 +80,6 @@ interface Project {
   resourceUrl?: string;
   originalFileName?: string;
   createdAt: string;
-  access?: ResourceAccess;
 }
 
 interface PlacementProfile {
@@ -168,6 +162,7 @@ recordedCompleted?: number;
 recordedOnlyClasses?: number;
 coveredClasses?: number;
 overallCoveragePercentage?: number;
+eligibleOverallClasses?: number;
     assignmentCompletion: number;
     totalLiveClasses: number;
     ongoingClasses: number;
@@ -250,7 +245,6 @@ export default function StudentDashboard() {
   const [foundationResources, setFoundationResources] = useState<FoundationResource[]>([]);
   const [studyMaterials, setStudyMaterials] = useState<StudyMaterial[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [resourceErrors, setResourceErrors] = useState<Partial<Record<ResourceCollection, string>>>({});
   const [portalError, setPortalError] = useState('');
 
   // Placement Drive States
@@ -594,21 +588,6 @@ const handleSubmitFeedback = async () => {
     }
   };
 
-  const handleResourceOpen = async (collection: ResourceCollection, id: string, access?: ResourceAccess) => {
-    if (access?.firstOpenedAt) return;
-    setResourceErrors(current => ({ ...current, [collection]: '' }));
-    try {
-      const { data } = await resourceAccessApi.open(collection, id);
-      if (collection === 'study-materials') {
-        setStudyMaterials(current => current.map(material => material._id === id ? { ...material, access: data.access } : material));
-      } else {
-        setProjects(current => current.map(project => project._id === id ? { ...project, access: data.access } : project));
-      }
-    } catch {
-      setResourceErrors(current => ({ ...current, [collection]: 'Unable to update download status. Open the link again to retry.' }));
-    }
-  };
-
   const handleProjectDownload = async (project: Project) => {
     setDownloadingProjectId(project._id);
     try {
@@ -621,9 +600,6 @@ const handleSubmitFeedback = async () => {
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
-      setProjects(current => current.map(item => item._id === project._id && !item.access?.firstDownloadedAt
-        ? { ...item, access: { firstOpenedAt: item.access?.firstOpenedAt ?? null, firstDownloadedAt: new Date().toISOString() } }
-        : item));
     } catch {
       alert('Unable to download this project ZIP. Please try again.');
     } finally {
@@ -1112,7 +1088,7 @@ const overallAttendedClasses =
         <div className="student-overview-card">
           <span>Overall Attendance</span>
           <strong>{overallAttendance === null ? '—' : `${overallAttendance}%`}</strong>
-          <small>{overallAttendedClasses ?? '—'} / {finishedClassCount} classes covered</small>
+          <small>{overallAttendedClasses ?? '—'} / {metrics?.eligibleOverallClasses ?? finishedClassCount} classes covered</small>
           <small>Live Attendance: {metrics ? `${attendanceRate}%` : '—'}</small>
           <small>Recorded Attendance: {recordedAttendance ?? '—'} classes</small>
         </div>
@@ -1610,7 +1586,6 @@ const renderSessions = () => (
           <span className="student-pill primary">{studyMaterials.length} available</span>
         </div>
 
-        {resourceErrors['study-materials'] && <p className="alert alert-error" role="alert">{resourceErrors['study-materials']}</p>}
         {studyMaterials.length === 0 ? (
           <div className="student-empty-panel embedded">
             <div className="student-empty-mark">SM</div>
@@ -1626,22 +1601,12 @@ const renderSessions = () => (
                   <div className="student-type-mark" style={{ background: `${typeInfo.color}15`, color: typeInfo.color }}>
                     {typeInfo.icon}
                   </div>
-                  <ResourceAccessBadge access={material.access} />
                   <div className="student-material-copy">
                     <span>Material #{idx + 1} • {typeInfo.label}</span>
                     <h3>{material.title}</h3>
                     {material.description && <p>{material.description}</p>}
                   </div>
-                  <a
-                    className="btn btn-primary btn-sm"
-                    href={material.materialUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => void handleResourceOpen('study-materials', material._id, material.access)}
-                    onAuxClick={(event) => {
-                      if (event.button === 1) void handleResourceOpen('study-materials', material._id, material.access);
-                    }}
-                  >
+                  <a className="btn btn-primary btn-sm" href={material.materialUrl} target="_blank" rel="noreferrer">
                     Open
                   </a>
                 </article>
@@ -1670,7 +1635,6 @@ const renderSessions = () => (
           <span className="student-pill primary">{projects.length} available</span>
         </div>
 
-        {resourceErrors.projects && <p className="alert alert-error" role="alert">{resourceErrors.projects}</p>}
         {projects.length === 0 ? (
           <div className="student-empty-panel embedded">
             <div className="student-empty-mark">PJ</div>
@@ -1680,11 +1644,10 @@ const renderSessions = () => (
         ) : (
           <div className="student-material-grid">
             {projects.map((project, index) => (
-              <article key={project._id} className="student-material-card">
+              <article key={project._id} className="student-material-card student-project-card">
                 <div className="student-type-mark" style={{ background: project.resourceType === 'zip' ? '#7c3aed15' : '#05966915', color: project.resourceType === 'zip' ? '#7c3aed' : '#059669' }}>
                   {project.resourceType === 'zip' ? 'ZIP' : project.resourceType === 'github' ? 'GH' : 'DR'}
                 </div>
-                <ResourceAccessBadge access={project.access} isDownload={project.resourceType === 'zip'} />
                 <div className="student-material-copy">
                   <span>Project #{index + 1} • {project.resourceType === 'zip' ? 'ZIP download' : project.resourceType === 'github' ? 'GitHub' : 'Google Drive'}</span>
                   <h3>{project.name}</h3>
@@ -1694,18 +1657,7 @@ const renderSessions = () => (
                   </div>
                 </div>
                 {project.resourceType !== 'zip' ? (
-                  <a
-                    className="btn btn-primary btn-sm"
-                    href={project.resourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => void handleResourceOpen('projects', project._id, project.access)}
-                    onAuxClick={(event) => {
-                      if (event.button === 1) void handleResourceOpen('projects', project._id, project.access);
-                    }}
-                  >
-                    {project.resourceType === 'github' ? 'Open GitHub' : 'Open Project'}
-                  </a>
+                  <a className="btn btn-primary btn-sm" href={project.resourceUrl} target="_blank" rel="noreferrer">{project.resourceType === 'github' ? 'Open GitHub' : 'Open Project'}</a>
                 ) : (
                   <button className="btn btn-primary btn-sm" onClick={() => handleProjectDownload(project)} disabled={downloadingProjectId === project._id}>
                     {downloadingProjectId === project._id ? 'Downloading...' : 'Download ZIP'}
