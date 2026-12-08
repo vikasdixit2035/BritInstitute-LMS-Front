@@ -1,6 +1,7 @@
+import { API_URL } from '../config/api';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-const base=import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+const base = API_URL;
 type Item={_id:string;topic:string;classNumber?:string;classDate?:string;duration?:number;instructor?:{name:string};student?:{name:string};batch?:{name:string};rating?:number;explanation?:string;doubts?:string;difficulties?:string;suggestions?:string};
 async function request(path:string,body?:unknown){
  const r=await fetch(`${base}/class-feedback${path}`,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${localStorage.getItem('brit_token')}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});

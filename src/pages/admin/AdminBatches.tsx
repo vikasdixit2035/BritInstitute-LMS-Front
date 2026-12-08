@@ -1,3 +1,7 @@
+import { formatCoveragePercentage } from '../../utils/recordingHeartbeat';
+import { useAttendanceRefresh } from '../../components/useAttendanceRefresh';
+import { attendanceLabel } from '../../utils/attendance';
+import type { AttendanceSummary, ClassAttendance } from '../../utils/attendance';
 import React, { useEffect, useState, useCallback } from 'react';
 import { batchApi, adminApi } from '../../api';
 import AdminCurriculumModal from './AdminCurriculumModal';
@@ -12,6 +16,7 @@ interface Batch {
   course: Course;
   students: Student[];
   isActive: boolean;
+  archivedAt?: string;
   startDate: string;
   endDate?: string;
 }
@@ -20,8 +25,10 @@ interface StudentReport {
   student: { name: string; username: string };
   batchName: string;
   courseName: string;
-  attendance: any[];
-  videoProgress: any[];
+  attendanceRevision?: string;
+  summary: AttendanceSummary;
+  classes: (ClassAttendance & { topic: string; classNumber: string; scheduledAt: string })[];
+  videoProgress: { lectureTitle: string; watchDuration: number; verifiedWatchSeconds: number; isCompleted: boolean; completionPercentage: number | null; historicalCompletion: boolean }[];
 }
 
 type ModalMode = 'create' | 'edit' | 'students' | 'details' | 'curriculum' | null;
@@ -39,6 +46,10 @@ export default function AdminBatches() {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [report, setReport] = useState<StudentReport | null>(null);
   const [loadingReport, setLoadingReport] = useState(false);
+  const [reportRefresh, setReportRefresh] = useState(0);
+  const [formerStudents, setFormerStudents] = useState<{ batchId: string; students: Student[] } | null>(null);
+  const [formerLoading, setFormerLoading] = useState(false);
+  const [formerError, setFormerError] = useState('');
   const [saving,   setSaving]   = useState(false);
   const [error,    setError]    = useState('');
   const [addStudentId, setAddStudentId] = useState('');
@@ -87,24 +98,52 @@ export default function AdminBatches() {
 
   const openStudents = (b: Batch) => {
     setSelected(b);
+    setFormerStudents(null);
+    setFormerError('');
     setAddStudentId('');
     setError('');
     setModal('students');
   };
 
-  const openDetails = async (b: Batch, s: Student) => {
+  const openDetails = (b: Batch, s: Student) => {
     setSelected(b);
     setSelectedStudent(s);
+    setReport(null);
     setModal('details');
     setLoadingReport(true);
     setError('');
+  };
+
+  const reportBatchId = modal === 'details' ? selected?._id : undefined;
+  const reportStudentId = modal === 'details' ? selectedStudent?._id : undefined;
+  useEffect(() => {
+    if (!reportBatchId || !reportStudentId) return;
+    let active = true;
+    batchApi.getStudentReport(reportBatchId, reportStudentId).then(response => {
+      if (active) {
+        setError('');
+        setReport(response.data.report);
+      }
+    }).catch(() => {
+      if (active) setError('Unable to refresh the student report.');
+    }).finally(() => {
+      if (active) setLoadingReport(false);
+    });
+    return () => { active = false; };
+  }, [reportBatchId, reportStudentId, reportRefresh]);
+
+  useAttendanceRefresh(reportBatchId, report?.attendanceRevision, () => setReportRefresh(value => value + 1), reportStudentId);
+
+  const loadFormerStudents = async (batchId: string) => {
+    setFormerLoading(true);
+    setFormerError('');
     try {
-      const res = await batchApi.getStudentReport(b._id, s._id);
-      setReport(res.data.report);
-    } catch (err) {
-      setError('Failed to load student report');
+      const { data } = await batchApi.getFormerStudents(batchId);
+      setFormerStudents({ batchId, students: data.students });
+    } catch {
+      setFormerError('Unable to load former students.');
     } finally {
-      setLoadingReport(false);
+      setFormerLoading(false);
     }
   };
 
@@ -148,8 +187,8 @@ export default function AdminBatches() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this batch? Students will be un-enrolled from its course.')) return;
-    const pin = window.prompt('Enter PIN to delete this batch');
+    if (!confirm('Archive this batch and preserve its enrollment and attendance history?')) return;
+    const pin = window.prompt('Enter PIN to archive this batch');
     if (pin === null) return;
     if (pin.trim() !== '4545') {
       window.alert('Incorrect PIN. Batch was not deleted.');
@@ -160,7 +199,7 @@ export default function AdminBatches() {
       await fetchAll();
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      window.alert(msg || 'Failed to delete batch');
+      window.alert(msg || 'Failed to archive batch');
     }
   };
 
@@ -314,10 +353,14 @@ export default function AdminBatches() {
               <div className="actions-row">
                 <button className="btn btn-primary btn-sm" onClick={() => openCurriculum(b)}>📚 Curriculum</button>
                 <button className="btn btn-secondary btn-sm" onClick={() => openEdit(b)}>✏️ Edit</button>
-                <button className="btn btn-secondary btn-sm" onClick={() => handleToggleActive(b)}>
-                  {b.isActive ? '🔒 Deactivate' : '🔓 Activate'}
-                </button>
-                <button className="btn btn-danger btn-sm" onClick={() => handleDelete(b._id)}>🗑️</button>
+                {b.archivedAt ? <span className="badge">Archived</span> : (
+                  <>
+                    <button className="btn btn-secondary btn-sm" onClick={() => handleToggleActive(b)}>
+                      {b.isActive ? '🔒 Deactivate' : '🔓 Activate'}
+                    </button>
+                    <button className="btn btn-danger btn-sm" onClick={() => handleDelete(b._id)}>Archive</button>
+                  </>
+                )}
               </div>
             </div>
           ))}
@@ -503,6 +546,22 @@ export default function AdminBatches() {
               )}
             </div>
 
+            <section style={{ marginTop: '16px' }}>
+              <button type="button" className="btn btn-secondary btn-sm" disabled={formerLoading}
+                onClick={() => void loadFormerStudents(selected._id)}>
+                {formerLoading ? 'Loading…' : 'Load Former Students'}
+              </button>
+              {formerError && <p role="alert">{formerError}</p>}
+              {formerStudents?.batchId === selected._id && (formerStudents.students.length
+                ? <ul>{formerStudents.students.map(student => (
+                  <li key={student._id}>
+                    <button className="btn btn-secondary btn-sm" onClick={() => openDetails(selected, student)}>
+                      {student.name} (@{student.username}) · Attendance
+                    </button>
+                  </li>
+                ))}</ul> : <p>No former students with enrollment or attendance evidence.</p>)}
+            </section>
+
             <div className="modal-actions" style={{ marginTop: '20px' }}>
               <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={closeModal}>
                 ✓ Done
@@ -531,41 +590,30 @@ export default function AdminBatches() {
                 <div className="spinner" style={{ margin: '0 auto 16px' }} />
                 <p style={{ color: 'var(--text-muted)' }}>Generating report...</p>
               </div>
-            ) : error ? (
+            ) : error && !report ? (
               <div className="alert alert-error">⚠️ {error}</div>
             ) : report ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                {/* Attendance Section */}
+                {error && <div className="alert alert-error" role="status">{error} The last loaded report is shown.</div>}
                 <section>
-                  <h3 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    📅 Live Class Attendance
-                  </h3>
-                  {report.attendance.length === 0 ? (
-                    <div className="card" style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
-                      No attendance records found for this student.
-                    </div>
+                  <h3>Batch Attendance</h3>
+                  <p className="text-muted">
+                    {report.summary.coveredClasses}/{report.summary.finishedClasses} completed classes covered ·
+                    {' '}Overall {report.summary.overallCoveragePercentage}% · Live {report.summary.liveAttendancePercentage}% ·
+                    {' '}Recorded {report.summary.recordedAttendancePercentage}%
+                  </p>
+                  {report.classes.length === 0 ? (
+                    <p>No classes in this student’s batch attendance scope.</p>
                   ) : (
-                    <div className="table-wrapper" style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                      <table style={{ fontSize: '13px' }}>
-                        <thead>
-                          <tr>
-                            <th>Class</th>
-                            <th>Topic</th>
-                            <th>Status</th>
-                            <th>Marked At</th>
-                          </tr>
-                        </thead>
+                    <div className="table-wrapper" style={{ maxHeight: '260px', overflowY: 'auto' }}>
+                      <table>
+                        <thead><tr><th>Class</th><th>Date</th><th>Live</th><th>Recording</th><th>Credit</th></tr></thead>
                         <tbody>
-                          {report.attendance.map((a: any) => (
-                            <tr key={a._id}>
-                              <td>{a.liveClass.classNumber}</td>
-                              <td>{a.liveClass.topic}</td>
-                              <td>
-                                <span className={`badge ${a.status === 'present' ? 'badge-present' : 'badge-absent'}`}>
-                                  {a.status.toUpperCase()}
-                                </span>
-                              </td>
-                              <td>{fmt(a.markedAt)}</td>
+                          {report.classes.map(row => (
+                            <tr key={row.classId}>
+                              <td>{row.classNumber} · {row.topic}</td><td>{fmt(row.scheduledAt)}</td>
+                              <td>{attendanceLabel(row)}</td><td>{row.recorded ? 'Recorded' : '—'}</td>
+                              <td>{row.creditSource === 'live' ? 'Live' : row.creditSource === 'recorded' ? 'Recorded' : '—'}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -580,14 +628,14 @@ export default function AdminBatches() {
                     🎬 Video Lecture Progress
                   </h3>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
-                    {report.videoProgress.map((v: any, idx: number) => (
+                    {report.videoProgress.map((v, idx) => (
                       <div key={idx} className="card" style={{ padding: '12px', background: v.isCompleted ? 'rgba(16,185,129,0.05)' : 'var(--bg-primary)' }}>
                         <div style={{ fontSize: '13px', fontWeight: '700', marginBottom: '8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {v.lectureTitle}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                             {Math.floor(v.watchDuration / 60)}m / 10m
+                             {formatCoveragePercentage(v.completionPercentage)} watched{v.historicalCompletion ? ' · Prior completion' : ''}
                            </span>
                            {v.isCompleted && <span style={{ color: 'var(--success)', fontSize: '14px' }}>✅</span>}
                         </div>
@@ -595,7 +643,7 @@ export default function AdminBatches() {
                            <div 
                               style={{ 
                                 height: '100%', 
-                                width: `${Math.min(100, (v.watchDuration / 600) * 100)}%`, 
+                                width: `${v.completionPercentage ?? 0}%`,
                                 background: v.isCompleted ? 'var(--success)' : 'var(--accent)'
                               }} 
                            />

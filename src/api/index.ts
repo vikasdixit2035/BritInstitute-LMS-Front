@@ -1,6 +1,7 @@
+import { API_URL } from '../config/api';
+import type { PlaybackAcknowledgement, PlaybackEvent } from '../utils/recordingHeartbeat';
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
 
 const api = axios.create({
   baseURL: API_URL,
@@ -63,6 +64,11 @@ export const superAdminApi = {
   deleteTeacher: (id: string) =>
     api.delete(`/superadmin/teachers/${id}`),
 
+  getZoomAttendanceReview: (classId: string) => api.get(`/superadmin/live-classes/${classId}/attendance-review`),
+  retryZoomAttendance: (classId: string) => api.post(`/superadmin/live-classes/${classId}/attendance-retry`),
+  verifyZoomIdentity: (classId: string, data: { studentId: string; zoomName: string; zoomEmail?: string }) =>
+    api.put(`/superadmin/live-classes/${classId}/zoom-identity`, data),
+
   updateStudentAttendance: (
     studentId: string,
     liveClassId: string,
@@ -82,13 +88,22 @@ export const liveClassApi = {
   getAll: () => api.get('/live-classes'),
   getByBatch: (batchId: string) => api.get(`/live-classes/batch/${batchId}`),
   getMine: () => api.get('/live-classes/me'),
+  getOngoing: () => api.get('/live-classes/ongoing'),
   create: (data: object) => api.post('/live-classes', data),
   update: (id: string, data: object) => api.put(`/live-classes/${id}`, data),
   start: (id: string) => api.patch(`/live-classes/${id}/start`),
   end: (id: string) => api.patch(`/live-classes/${id}/end`),
   delete: (id: string) => api.delete(`/live-classes/${id}`),
-  attend: (id: string) => api.post(`/live-classes/${id}/attend`),
+  attend: (id: string) => api.post(`/live-classes/${encodeURIComponent(id)}/attend`),
   getClassAttendance: (classId: string) => api.get(`/live-classes/attendance/class/${classId}`),
+};
+
+export const attendanceApi = {
+  getRevision: async (studentId?: string, signal?: AbortSignal): Promise<string> => {
+    const suffix = studentId ? `/${encodeURIComponent(studentId)}` : '';
+    const { data } = await api.get(`/live-classes/attendance/revision${suffix}`, { signal, timeout: 8_000 });
+    return data.attendanceRevision;
+  },
 };
 
 // Recorded Lectures
@@ -103,6 +118,22 @@ export const recordedApi = {
   syncZoom: () => api.post('/recorded/sync-zoom'),
   updateProgress: (id: string, data: { watchDuration: number, isCompleted: boolean, playbackPosition?: number }) =>
     api.post(`/recorded/${id}/progress`, data),
+  startPlayback: (id: string, takeOver = false) =>
+    api.post(`/recorded/${id}/playback-session`, { takeOver }, { timeout: 8000 }),
+  savePlayback: async (id: string, playbackToken: string, events: PlaybackEvent[], keepalive = false): Promise<PlaybackAcknowledgement> => {
+    const path = `/recorded/${id}/progress`;
+    const body = { playbackToken, events };
+    if (!keepalive) return (await api.post(path, body, { timeout: 8000 })).data;
+    const token = localStorage.getItem('brit_token');
+    if (!token) throw new Error('Playback authentication expired');
+    const result = await fetch(API_URL.replace(/\/$/, '') + path, {
+      method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+    if (!result.ok) throw new Error('Unable to save the final playback interval');
+    return result.json();
+  },
 };
 
 export const foundationApi = {
@@ -171,6 +202,7 @@ export const batchApi = {
     api.post(`/admin/batches/${batchId}/students`, { studentId }),
   removeStudent: (batchId: string, studentId: string) =>
     api.delete(`/admin/batches/${batchId}/students/${studentId}`),
+  getFormerStudents: (batchId: string) => api.get(`/admin/batches/${batchId}/students/former`),
   getStudentReport: (batchId: string, studentId: string) =>
     api.get(`/admin/batches/${batchId}/students/${studentId}/report`),
 };
@@ -217,6 +249,7 @@ export const studentPortalApi = {
 };
 
 export const placementDriveApi = {
+  downloadResume: (id: string) => api.get<Blob>(`/placement-drive/resume/${encodeURIComponent(id)}`, { responseType: 'blob' }),
   getMine: () => api.get('/placement-drive/mine'),
   saveMine: (formData: FormData) =>
     api.post('/placement-drive/mine', formData, {

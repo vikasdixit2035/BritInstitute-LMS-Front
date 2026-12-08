@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { API_URL } from '../config/api';
+import { useEffect, useRef, useState } from 'react';
 import { foundationApi, recordedApi } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { useRecordingPlayback } from './useRecordingPlayback';
+import type { RecordingCoverage, VerifiedPlaybackProgress } from '../utils/recordingHeartbeat';
 
 interface ZoomChapter {
   start: number;
@@ -14,7 +17,7 @@ interface ZoomTranscriptItem {
   text: string;
 }
 
-interface RecordedLectureLike {
+interface RecordedLectureLike extends Partial<RecordingCoverage> {
   _id?: string;
   title: string;
   videoUrl: string;
@@ -22,6 +25,10 @@ interface RecordedLectureLike {
   recordingSource?: string;
   recordingStatus?: string;
   isPlayable?: boolean;
+  isCompleted?: boolean;
+  verifiedWatchSeconds?: number;
+  recordingAttendanceEarnedAt?: string;
+  attendanceTrackingSupported?: boolean;
   playbackMode?: 'protected_stream' | 'blocked_external';
   liveClass?: unknown;
   zoomSummary?: string;
@@ -37,6 +44,7 @@ interface RecordedLecturePlayerProps {
   initialPosition?: number;
   streamKind?: 'recorded' | 'foundation';
   onProgressSaved?: () => void | Promise<void>;
+  onWatchProgress?: (progress: VerifiedPlaybackProgress) => void;
 }
 
 const getYouTubeId = (url: string): string | null => {
@@ -71,7 +79,7 @@ const getZoomWebUrl = (url: string) => {
 
 const isDirectVideoUrl = (url: string) => /\.(mp4|webm|ogg)(?:$|[?#])/i.test(url);
 const isZoomUrl = (url: string) => /(^|\.)zoom\.us\//i.test(url);
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+
 
 const getProtectedStreamUrl = (kind: 'recorded' | 'foundation', lectureId: string, streamToken: string) =>
   `${API_URL}/${kind === 'foundation' ? 'foundation' : 'recorded'}/${lectureId}/stream?streamToken=${encodeURIComponent(streamToken)}`;
@@ -98,14 +106,15 @@ export default function RecordedLecturePlayer({
   initialPosition = 0,
   streamKind = 'recorded',
   onProgressSaved,
+  onWatchProgress,
 }: RecordedLecturePlayerProps) {
   const { user } = useAuth();
-  const heartbeatSession = useRef(Math.random().toString(36).slice(2) + Date.now());
-  const lastHeartbeatSent = useRef(0);
-  const saving = useRef(false);
-  const credited = useRef(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const lastSavedPositionRef = useRef(Math.max(0, initialPosition));
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const previousRate = useRef(1);
+  const completed = useRef({ completed: Boolean(lecture.isCompleted), earned: Boolean(lecture.recordingAttendanceEarnedAt) });
+  const initialPositionRef = useRef(initialPosition);
+  initialPositionRef.current = initialPosition;
   const [streamToken, setStreamToken] = useState('');
   const [streamError, setStreamError] = useState('');
   const [videoError, setVideoError] = useState('');
@@ -138,77 +147,36 @@ export default function RecordedLecturePlayer({
   const embedUrl = getEmbedUrl(lecture);
   const watermark = user ? `${user.name || user.username} • ${user.username}` : 'Protected playback';
 
-const savePosition = useCallback(
-  async (position: number, playing = false) => {
-    if (
-      streamKind !== 'recorded' ||
-      !lecture._id ||
-      !Number.isFinite(position)
-    ) {
-      return;
-    }
-
-    const safePosition = Math.max(0, position);
-
-    lastSavedPositionRef.current = safePosition;
-
-    if (saving.current) return;
-    saving.current = true;
-    try {
-      const payload = { watchDuration: 0, isCompleted: false, playbackPosition: safePosition, playbackSessionId: heartbeatSession.current, playing };
-      const response = await recordedApi.updateProgress(lecture._id, payload);
-      if (response.data?.success && response.data?.progress?.isCompleted && !credited.current) {
-        credited.current = true;
-        await onProgressSaved?.();
-      }
-    } catch (error) {
-      console.error('Recording progress save failed:', error);
-    } finally { saving.current = false; }
-
-  },
-  [lecture._id, streamKind, onProgressSaved]
-);
+  const tracksAttendance = streamKind === 'recorded' && user?.role === 'student' &&
+    (lecture.attendanceTrackingSupported ?? (usesProtectedStream || isDirectVideoUrl(videoUrl)));
+  const tracking = useRecordingPlayback(lecture._id, tracksAttendance, progress => {
+    onWatchProgress?.(progress);
+    const earned = Boolean(progress.recordingAttendanceEarnedAt);
+    const newlyCompleted = (progress.isCompleted && !completed.current.completed) || (earned && !completed.current.earned);
+    if (progress.isCompleted) completed.current.completed = true;
+    if (earned) completed.current.earned = true;
+    if (newlyCompleted) void onProgressSaved?.();
+  });
 
   useEffect(() => {
-    setResumePosition(Math.max(0, initialPosition));
-    setShowResume(initialPosition >= 2);
-    lastSavedPositionRef.current = Math.max(0, initialPosition);
-  }, [initialPosition, lecture._id]);
+    const position = Math.max(0, initialPositionRef.current);
+    setResumePosition(position);
+    setShowResume(position >= 2);
+    setPlaybackRate(1);
+    previousRate.current = 1;
+  }, [lecture._id]);
 
   useEffect(() => {
-    const saveCurrentPosition = () => {
+    const hide = () => {
+      if (document.visibilityState !== 'hidden' || !videoRef.current) return;
       const video = videoRef.current;
-      if (video && Number.isFinite(video.currentTime)) savePosition(video.currentTime);
+      video.pause();
+      setResumePosition(video.currentTime);
+      setShowResume(video.currentTime >= 2);
     };
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        const video = videoRef.current;
-        if (!video || !Number.isFinite(video.currentTime)) return;
-        const position = video.currentTime;
-        savePosition(position);
-        video.pause();
-        setResumePosition(position);
-        setShowResume(position >= 2);
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('pagehide', saveCurrentPosition);
-    return () => {
-      saveCurrentPosition();
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('pagehide', saveCurrentPosition);
-    };
-  }, [savePosition]);
-
-  const handleTimeUpdate = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (!video.paused && !video.seeking && !video.ended && Date.now() - lastHeartbeatSent.current >= 5000) {
-      lastHeartbeatSent.current = Date.now();
-      void savePosition(video.currentTime, true);
-    }
-  };
+    document.addEventListener('visibilitychange', hide);
+    return () => document.removeEventListener('visibilitychange', hide);
+  }, []);
 
   const startPlayback = async (position: number) => {
     const video = videoRef.current;
@@ -369,7 +337,7 @@ const savePosition = useCallback(
   if (!isFoundationZoom && isZoomRecording && (lecture.recordingStatus !== 'available' || lecture.isPlayable !== true)) {
     return (
       <div className="recorded-player-empty">
-        Zoom recording is still processing. It will appear here automatically when Zoom finishes.
+        Zoom recording is still processing. Previously earned attendance is retained.
       </div>
     );
   }
@@ -386,7 +354,7 @@ const savePosition = useCallback(
     return (
       <div className="recorded-player-empty">
         {lecture.playbackMode === 'blocked_external'
-          ? 'This recording uses an external provider and cannot be played in protected LMS mode. Ask the institute team to upload it as a protected LMS or Zoom recording.'
+          ? 'This external provider does not support LMS attendance verification. Ask the institute to provide a protected recording.'
           : 'Recording link is not available yet.'}
       </div>
     );
@@ -411,26 +379,31 @@ const savePosition = useCallback(
             preload="metadata"
             title={lecture.title}
             onContextMenu={(event) => event.preventDefault()}
-            onTimeUpdate={handleTimeUpdate}
-            onSeeking={() => { heartbeatSession.current = Math.random().toString(36).slice(2) + Date.now(); }}
-            onPlay={() => { heartbeatSession.current = Math.random().toString(36).slice(2) + Date.now(); lastHeartbeatSent.current = 0; }}
+            onTimeUpdate={event => tracking.tick(event.currentTarget)}
+            onPlay={event => tracking.play(event.currentTarget)}
+            onPlaying={event => tracking.play(event.currentTarget)}
+            onSeeking={event => tracking.seek(event.currentTarget, false)}
+            onSeeked={event => {
+              const video = event.currentTarget;
+              tracking.seek(video);
+              if (video.readyState >= 3) tracking.play(video);
+            }}
+            onWaiting={event => tracking.stop(event.currentTarget)}
+            onRateChange={event => {
+              const video = event.currentTarget;
+              tracking.stop(video, 'pause', previousRate.current);
+              previousRate.current = video.playbackRate;
+              setPlaybackRate(video.playbackRate);
+              if (video.readyState >= 3) tracking.play(video);
+            }}
             onLoadedMetadata={() => setVideoError('')}
             onError={() => setVideoError(isFoundationZoom
               ? 'Zoom playback could not start yet. Please close and reopen this video once.'
               : 'This recording could not be loaded. Please refresh and try again.')}
-            onPause={() => {
-              const video = videoRef.current;
-              if (video && !video.ended) savePosition(video.currentTime);
-            }}
-        onEnded={() => {
-  const video = videoRef.current;
-
-  if (video) {
-    void savePosition(video.currentTime, false);
-  }
-}}
+            onPause={event => tracking.stop(event.currentTarget, event.currentTarget.ended ? 'end' : 'pause')}
+            onEnded={event => tracking.stop(event.currentTarget, 'end')}
           >
-            <source src={videoUrl} type={usesProtectedStream || isFoundationZoom ? 'video/mp4' : undefined} />
+            <source src={videoUrl} type={isFoundationZoom ? 'video/mp4' : undefined} />
           </video>
           {showResume && (
             <div className="recorded-player-resume">
@@ -444,12 +417,38 @@ const savePosition = useCallback(
           )}
           <div className="recorded-player-watermark" aria-hidden="true">{watermark}</div>
         </div>
+        {tracksAttendance && tracking.durationVerified === false && (
+          <p role="status">The server could not verify this recording’s duration. Playback is available with attendance on hold.</p>
+        )}
+        {tracksAttendance && lecture.fullVideoCompleted !== true && typeof lecture.nextUnwatchedSeconds === 'number' &&
+          (lecture.uniqueWatchedSeconds ?? 0) > 0 && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => void startPlayback(lecture.nextUnwatchedSeconds!)}>
+            Play first unwatched section
+          </button>
+        )}
+        {tracksAttendance && tracking.eligible === false && (
+          <p className="text-muted">This playback tracks lecture progress only. Class attendance requires an eligible linked class.</p>
+        )}
+        {tracksAttendance && (playbackRate < 0.5 || playbackRate > 2) && (
+          <p role="status">Use a playback speed from 0.5× to 2× to earn verified time.</p>
+        )}
+        {streamKind === 'recorded' && lecture.attendanceTrackingSupported === false && (
+          <p role="status">Attendance verification requires a supported MP4 recording.</p>
+        )}
+        {tracksAttendance && tracking.status && <p role="status">{tracking.status}</p>}
+        {tracksAttendance && tracking.canSwitch && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={tracking.switchTracking}>Track playback here</button>
+        )}
         {renderZoomInsights()}
       </>
     );
   }
 
   return (
+    <>
+    {streamKind === 'recorded' && (
+      <p role="status">This embedded player cannot verify attendance. Use a protected LMS recording to earn credit.</p>
+    )}
     <div className="recorded-player protected-player" onContextMenu={(event) => event.preventDefault()}>
       <iframe
         className="recorded-player-frame"
@@ -463,5 +462,6 @@ const savePosition = useCallback(
       />
       <div className="recorded-player-watermark" aria-hidden="true">{watermark}</div>
     </div>
+    </>
   );
 }

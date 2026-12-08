@@ -10,6 +10,7 @@ interface LiveClass {
 }
 
 const getLiveClassDisplayStatus = (cls: LiveClass, now: Date) => {
+  if (cls.status === 'cancelled') return 'cancelled';
   if (cls.status === 'ended') return 'ended';
   if (cls.status === 'live') return 'live';
   const startsAt = new Date(cls.scheduledAt);
@@ -21,7 +22,7 @@ const getLiveClassDisplayStatus = (cls: LiveClass, now: Date) => {
 };
 
 const canStartClass = (cls: LiveClass, now: Date) => {
-  if (cls.status === 'ended' || cls.status === 'live') return false;
+  if (cls.status !== 'scheduled') return false;
   const startsAt = new Date(cls.scheduledAt);
   const endsAt = new Date(startsAt.getTime() + cls.duration * 60 * 1000);
   if (endsAt < now) return false;
@@ -94,21 +95,19 @@ export default function AdminLiveClasses() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this class?')) return;
+    if (!confirm('Archive this class and preserve its attendance history?')) return;
     setPageError('');
     setPageNotice('');
     try {
       const response = await liveClassApi.delete(id);
       await fetchAll();
-      if (response.data?.warning) {
-        setPageNotice(response.data.message || 'Live class deleted from LMS. Zoom cleanup needs attention.');
-      }
+      setPageNotice(response.data?.message || 'Class archived.');
     } catch (err: unknown) {
       const apiError = err as { response?: { data?: { message?: string } }, message?: string };
       const msg = apiError.response?.data?.message;
       if (msg) setPageError(msg);
       else if (apiError.message === 'Network Error') setPageError('Cannot reach the backend server. Please try again.');
-      else setPageError('Unable to delete live class. Please try again.');
+      else setPageError('Unable to archive live class. Please try again.');
     }
   };
 
@@ -131,16 +130,18 @@ export default function AdminLiveClasses() {
     setPageError('');
     setPageNotice('');
     try {
-      await liveClassApi.end(cls._id);
+      const { data } = await liveClassApi.end(cls._id);
       await fetchAll();
-      setPageNotice('Class ended. Live notifications have been closed and attendance has been finalized.');
+      setPageNotice(data?.liveClass?.zoomAttendanceSyncStatus === 'completed'
+        ? 'Class ended. Attendance is verified.'
+        : 'Class ended. Zoom attendance verification is pending.');
     } catch (err: unknown) {
       const apiError = err as { response?: { data?: { message?: string } }, message?: string };
       setPageError(apiError.response?.data?.message || 'Unable to end this class. Please try again.');
     }
   };
 
-  const statusColor: Record<string, string> = { scheduled: 'badge-scheduled', ready: 'badge-overdue', live: 'badge-live', ended: 'badge-ended' };
+  const statusColor: Record<string, string> = { scheduled: 'badge-scheduled', ready: 'badge-overdue', live: 'badge-live', ended: 'badge-ended', cancelled: 'badge-ended' };
 
   if (loading) return <div className="loading-center"><div className="spinner" /></div>;
 
@@ -197,7 +198,7 @@ export default function AdminLiveClasses() {
                       </>
                     ) : (
                       <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
-                        Class ended
+                        {cls.status === 'cancelled' ? 'Class cancelled' : 'Class ended'}
                       </span>
                     )}
                   </td>
@@ -208,13 +209,17 @@ export default function AdminLiveClasses() {
                           <button className="btn btn-primary btn-sm" onClick={() => handleStartClass(cls)}>Open</button>
                           <button className="btn btn-danger btn-sm" onClick={() => handleEndClass(cls)}>End</button>
                         </>
-                      ) : cls.status !== 'ended' ? (
+                      ) : cls.status === 'scheduled' ? (
                         <button className="btn btn-primary btn-sm" onClick={() => handleStartClass(cls)} disabled={!startEnabled}>
                           Start Class
                         </button>
                       ) : null}
-                      <button className="btn btn-secondary btn-sm" onClick={() => openEdit(cls)}>✏️</button>
-                      <button className="btn btn-danger btn-sm" onClick={() => handleDelete(cls._id)}>🗑️</button>
+                      {cls.status === 'scheduled' && (
+                        <button className="btn btn-secondary btn-sm" onClick={() => openEdit(cls)}>Edit</button>
+                      )}
+                      {cls.status !== 'live' && (
+                        <button className="btn btn-secondary btn-sm" onClick={() => handleDelete(cls._id)}>Archive</button>
+                      )}
                     </div>
                   </td>
                 </tr>

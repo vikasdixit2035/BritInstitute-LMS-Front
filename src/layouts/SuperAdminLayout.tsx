@@ -12,6 +12,7 @@ const navItems = [
     label: 'Class & Teacher Feedback',
     path: '/superadmin/class-feedback',
   },
+  { label: 'Student Attendance', path: '/admin/activity' },
   { label: 'Operations', path: '/admin' },
 ];
 

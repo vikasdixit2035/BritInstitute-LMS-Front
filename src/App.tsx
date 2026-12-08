@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import {
   BrowserRouter,
   Routes,
@@ -16,29 +16,30 @@ import WhatsAppSupport from './components/WhatsAppSupport';
 
 // Pages
 import LoginPage from './pages/LoginPage';
-import StudentDashboard from './pages/student/StudentDashboard';
 
 // Admin
 import AdminLayout from './layouts/AdminLayout';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import AdminUsers from './pages/admin/AdminUsers';
-import AdminCourses from './pages/admin/AdminCourses';
-import AdminLiveClasses from './pages/admin/AdminLiveClasses';
-import AdminRecorded from './pages/admin/AdminRecorded';
-import AdminFoundation from './pages/admin/AdminFoundation';
-import AdminStudyMaterials from './pages/admin/AdminStudyMaterials';
-import AdminProjects from './pages/admin/AdminProjects';
-import AdminAssignments from './pages/admin/AdminAssignments';
-import AdminBatches from './pages/admin/AdminBatches';
-import AdminAppointments from './pages/admin/AdminAppointments';
-import AdminCurriculum from './pages/admin/AdminCurriculum';
-import AdminActivity from './pages/admin/AdminActivity';
-import AdminPlacementDrive from './pages/admin/AdminPlacementDrive';
 // Super Admin
 import SuperAdminLayout from './layouts/SuperAdminLayout';
-import SuperAdminTeachers from './pages/superadmin/SuperAdminTeachers';
 import ClassFeedbackPopup from './components/ClassFeedbackPopup';
-import AdminClassFeedback from './pages/admin/AdminClassFeedback';
+
+const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminCourses = lazy(() => import('./pages/admin/AdminCourses'));
+const AdminLiveClasses = lazy(() => import('./pages/admin/AdminLiveClasses'));
+const AdminRecorded = lazy(() => import('./pages/admin/AdminRecorded'));
+const AdminFoundation = lazy(() => import('./pages/admin/AdminFoundation'));
+const AdminStudyMaterials = lazy(() => import('./pages/admin/AdminStudyMaterials'));
+const AdminProjects = lazy(() => import('./pages/admin/AdminProjects'));
+const AdminAssignments = lazy(() => import('./pages/admin/AdminAssignments'));
+const AdminBatches = lazy(() => import('./pages/admin/AdminBatches'));
+const AdminAppointments = lazy(() => import('./pages/admin/AdminAppointments'));
+const AdminCurriculum = lazy(() => import('./pages/admin/AdminCurriculum'));
+const AdminActivity = lazy(() => import('./pages/admin/AdminActivity'));
+const AdminPlacementDrive = lazy(() => import('./pages/admin/AdminPlacementDrive'));
+const SuperAdminTeachers = lazy(() => import('./pages/superadmin/SuperAdminTeachers'));
+const AdminClassFeedback = lazy(() => import('./pages/admin/AdminClassFeedback'));
 
 // Route Guard
 function ProtectedRoute({
@@ -499,7 +500,9 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
 
-        <AppRoutes />
+        <Suspense fallback={<div className="loading-center"><div className="spinner" /><span>Loading page…</span></div>}>
+          <AppRoutes />
+        </Suspense>
 
         <MeetingReminderPopup />
 

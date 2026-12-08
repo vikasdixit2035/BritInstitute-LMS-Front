@@ -1,3 +1,10 @@
+import { getClassJoinError, joinClass } from '../../utils/joinClass';
+import { downloadResume } from '../../utils/downloadResume';
+import { formatCoveragePercentage, formatRecordingTime } from '../../utils/recordingHeartbeat';
+import type { RecordingCoverage } from '../../utils/recordingHeartbeat';
+import { useAttendanceRefresh } from '../../components/useAttendanceRefresh';
+import { attendanceLabel, formatAttendancePercentage } from '../../utils/attendance';
+import type { AttendanceSummary, ClassAttendance } from '../../utils/attendance';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -36,13 +43,18 @@ interface LiveClass {
   _id: string; classNumber: string; topic: string; meetingLink: string;
   scheduledAt: string; duration: number; status: string;
   attendance?: string | null;
+  canJoin?: boolean;
+  batchName?: string | null;
+  classAttendance?: ClassAttendance;
 }
 
-interface Lecture {
+interface Lecture extends Partial<RecordingCoverage> {
   _id: string; title: string; description: string; videoUrl: string; videoType: string; order: number;
   recordingSource?: string; recordingStatus?: string;
   isPlayable?: boolean;
   isCompleted?: boolean; watchDuration?: number; lastPosition?: number;
+  verifiedWatchSeconds?: number;
+  attendanceTrackingSupported?: boolean; recordingAttendanceEarnedAt?: string;
 }
 
 interface FoundationResource {
@@ -152,17 +164,12 @@ interface Curriculum {
 }
 
 interface StudentPortalSummary {
-  metrics: {
+  attendanceRevision?: string;
+  classAttendance?: ClassAttendance[];
+  metrics: AttendanceSummary & {
     learningProgress: number;
-   attendanceRate: number;
-recordingCompletion: number;
-
-liveAttendancePercentage?: number;
-recordedCompleted?: number;
-recordedOnlyClasses?: number;
-coveredClasses?: number;
-overallCoveragePercentage?: number;
-eligibleOverallClasses?: number;
+    recordingCompletion: number;
+    eligibleOverallClasses: number;
     assignmentCompletion: number;
     totalLiveClasses: number;
     ongoingClasses: number;
@@ -236,6 +243,7 @@ export default function StudentDashboard() {
   const [dashTab, setDashTab] = useState<DashboardTab>('live');
 
   const [liveClasses, setLiveClasses] = useState<LiveClass[]>([]);
+  const [scheduleAttendance, setScheduleAttendance] = useState<AttendanceSummary>();
   const [curriculum, setCurriculum] = useState<Curriculum | null>(null);
   const [lectures, setLectures] = useState<Lecture[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
@@ -246,6 +254,7 @@ export default function StudentDashboard() {
   const [studyMaterials, setStudyMaterials] = useState<StudyMaterial[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [portalError, setPortalError] = useState('');
+  const recordingsRevision = useRef<string>();
 
   // Placement Drive States
   const [placementProfile, setPlacementProfile] = useState<PlacementProfile | null>(null);
@@ -334,6 +343,8 @@ const [feedbackError, setFeedbackError] =
         placementDriveApi.getMine().catch(() => ({ data: { profile: null } })),
       ]);
       setLiveClasses(lc.data.liveClasses);
+      setScheduleAttendance(lc.data.summary);
+      recordingsRevision.current = summary.data.summary?.attendanceRevision;
       setLectures(lv.data.lectures);
       setAssignments(as.data.assignments);
       setBookings(bs.data.bookings);
@@ -356,25 +367,47 @@ const [feedbackError, setFeedbackError] =
   }, [courseId]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
-  const refreshAttendance = useCallback(async () => {
-  try {
-    const [summary, recordings] = await Promise.all([
-      studentPortalApi.getSummary(),
-      recordedApi.getMine(),
-    ]);
+  const attendanceRefresh = useRef<Promise<void>>();
+  const refreshAttendance = useCallback((includeRecordings = false): Promise<void> => {
+    if (attendanceRefresh.current) {
+      return includeRecordings
+        ? attendanceRefresh.current.then(() => refreshAttendance(true))
+        : attendanceRefresh.current;
+    }
+    const load = async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const [summary, schedule, recordings] = await Promise.all([
+            studentPortalApi.getSummary(),
+            liveClassApi.getMine(),
+            includeRecordings ? recordedApi.getMine() : Promise.resolve(null),
+          ]);
+          setPortalSummary(summary.data.summary);
+          setLiveClasses(schedule.data.liveClasses);
+          setScheduleAttendance(schedule.data.summary);
+          if (recordings) {
+            recordingsRevision.current = summary.data.summary?.attendanceRevision;
+            setLectures(recordings.data.lectures);
+          }
+          setPortalError('');
+          return;
+        } catch {
+          if (attempt === 0) await new Promise(resolve => window.setTimeout(resolve, 1000));
+        }
+      }
+      setPortalError('Attendance could not be refreshed yet. The last loaded results are shown.');
+    };
+    attendanceRefresh.current = load().finally(() => { attendanceRefresh.current = undefined; });
+    return attendanceRefresh.current;
+  }, []);
 
-    setPortalSummary(summary.data.summary);
-    setLectures(recordings.data.lectures);
+  const showingRecordings = view === 'dashboard' && dashTab === 'recorded';
+  useAttendanceRefresh(user?.username, portalSummary?.attendanceRevision, () => refreshAttendance(showingRecordings));
+  useEffect(() => {
+    if (showingRecordings && portalSummary?.attendanceRevision &&
+        recordingsRevision.current !== portalSummary.attendanceRevision) void refreshAttendance(true);
+  }, [showingRecordings, portalSummary?.attendanceRevision, refreshAttendance]);
 
-
-    setPortalError('');
-  } catch (error) {
-    console.error('Attendance refresh failed:', error);
-    setPortalError('Unable to refresh attendance.');
-  }
-}, []);
-
- 
 
   useEffect(() => {
     if (!showBookingModal || !bookingForm.mentor || !bookingForm.date) {
@@ -406,11 +439,9 @@ const [feedbackError, setFeedbackError] =
   const handleJoinMeet = async (cls: LiveClass) => {
     setAttendingId(cls._id);
     try {
-      await liveClassApi.attend(cls._id);
-      await fetchData();
-      window.open(cls.meetingLink, '_blank', 'noopener,noreferrer');
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to join class');
+      await joinClass(cls._id, liveClassApi.attend);
+    } catch (err: unknown) {
+      alert(getClassJoinError(err));
     } finally {
       setAttendingId(null);
     }
@@ -693,36 +724,34 @@ const handleSubmitFeedback = async () => {
 
   const now = new Date();
   const getClassEndAt = (cls: LiveClass) => new Date(new Date(cls.scheduledAt).getTime() + cls.duration * 60 * 1000);
+  const attendanceRows = new Map(portalSummary?.classAttendance?.map(row => [row.classId, row]));
+  const classAttendance = (cls: LiveClass) => attendanceRows.get(cls._id) ?? cls.classAttendance;
   const isClassOngoing = (cls: LiveClass) => {
     const scheduledAt = new Date(cls.scheduledAt);
-    return cls.status !== 'ended' && (cls.status === 'live' || (scheduledAt <= now && getClassEndAt(cls) >= now));
+    return (cls.status === 'scheduled' || cls.status === 'live') && cls.canJoin !== false &&
+      (cls.status === 'live' || (scheduledAt <= now && getClassEndAt(cls) >= now));
   };
-  const isClassFinished = (cls: LiveClass) => cls.status === 'ended' || (cls.status !== 'live' && getClassEndAt(cls) < now);
 
-  const ongoingClasses = liveClasses
-    .filter(isClassOngoing)
+  const ongoingClasses = liveClasses.filter(isClassOngoing)
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
-  const upcomingClasses = liveClasses
-    .filter((cls) => cls.status !== 'ended' && new Date(cls.scheduledAt) > now)
+  const upcomingClasses = liveClasses.filter(cls => cls.status === 'scheduled' && new Date(cls.scheduledAt) > now)
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
     .slice(0, 5);
-  const attendedClasses = liveClasses
-    .filter((cls) => isClassFinished(cls) && cls.attendance === 'present')
-    .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
+  const history = liveClasses.filter(cls => {
+    const row = classAttendance(cls);
+    return row?.completed || row?.cancelled;
+  });
+  const attendedClasses = history.filter(cls => classAttendance(cls)?.creditSource)
     .slice(0, 5);
-  const missedClasses = liveClasses
-    .filter((cls) => isClassFinished(cls) && cls.attendance !== 'present')
-    .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
-    .slice(0, 5);
+  const missedClasses = history.filter(cls => {
+    const row = classAttendance(cls);
+    return row?.liveStatus === 'absent' && !row.recorded;
+  }).slice(0, 5);
+  const unverifiedClasses = history.filter(cls => {
+    const row = classAttendance(cls);
+    return row?.liveStatus === 'pending' || row?.liveStatus === 'unresolved';
+  }).slice(0, 5);
 
-  const allFinishedClasses = liveClasses.filter(isClassFinished);
-  const allAttendedClasses = allFinishedClasses.filter(
-    cls => cls.attendance === 'present'
-  );
-  const localFinishedClassCount = allFinishedClasses.length;
-  const localAttendanceRate = localFinishedClassCount
-    ? Math.round((allAttendedClasses.length / localFinishedClassCount) * 100)
-    : 0;
   const localSubmittedAssignments = assignments.filter(a => !!a.submission).length;
   const localPendingAssignments = assignments.length - localSubmittedAssignments;
 const localCompletedLectures = lectures.filter(
@@ -731,18 +760,12 @@ const localCompletedLectures = lectures.filter(
   const localCurriculumTopics = curriculum?.modules.reduce((sum, module) => sum + module.topics.length, 0) || 0;
   const localScheduledTopics = curriculum?.modules.reduce((sum, module) => sum + module.topics.filter(topic => !!topic.scheduledAt).length, 0) || 0;
   const totalTrackedItems = Math.max(1, liveClasses.length + lectures.length + assignments.length);
-  const localLearningProgress = clampPercent(Math.round(((allAttendedClasses.length + localCompletedLectures + localSubmittedAssignments) / totalTrackedItems) * 100));
+  const localLearningProgress = clampPercent(Math.round((((scheduleAttendance?.liveAttended ?? 0) + localCompletedLectures + localSubmittedAssignments) / totalTrackedItems) * 100));
   const metrics = portalSummary?.metrics;
-  const finishedClassCount = metrics?.finishedClasses ?? localFinishedClassCount;
-  const attendanceRate = metrics?.attendanceRate ?? localAttendanceRate;
-  const overallAttendance =
-  metrics?.overallCoveragePercentage ?? null;
-
-const recordedAttendance =
-  metrics?.recordedOnlyClasses ?? null;
-
-const overallAttendedClasses =
-  metrics?.coveredClasses ?? null;
+  const attendance = metrics ?? scheduleAttendance;
+  const attendanceRate = attendance?.liveAttendancePercentage;
+  const overallAttendance = attendance?.overallCoveragePercentage;
+  const recordedAttendance = attendance?.recordedAttendancePercentage;
   const submittedAssignments = metrics?.submittedAssignments ?? localSubmittedAssignments;
   const pendingAssignments = metrics?.pendingAssignments ?? localPendingAssignments;
   const completedLectures = metrics?.completedLectures ?? localCompletedLectures;
@@ -755,7 +778,7 @@ const overallAttendedClasses =
   const totalAssignments = metrics?.totalAssignments ?? assignments.length;
   const mentoringSessions = metrics?.mentoringSessions ?? bookings.length;
   const nextClass = ongoingClasses[0] || upcomingClasses[0] || null;
-  const certificateReady = portalSummary?.certificate.isEligible ?? (learningProgress >= 80 && attendanceRate >= 70);
+  const certificateReady = portalSummary?.certificate.isEligible ?? false;
   const certificateRequest = portalSummary?.certificate.request || null;
 
   const sidebarItems: { id: MainView; code: string; label: string }[] = [
@@ -821,8 +844,10 @@ const overallAttendedClasses =
   }
 
   const renderClassRow = (cls: LiveClass, state: 'live' | 'upcoming' | 'attended' | 'missed') => {
-    const statusLabel = state === 'live' ? 'Going on' : state === 'upcoming' ? 'Upcoming' : state === 'attended' ? 'Attended' : 'Missed';
-    const canJoin = state === 'live' || state === 'upcoming';
+    const row = classAttendance(cls);
+    const statusLabel = state === 'live' ? 'Going on' : state === 'upcoming' ? 'Upcoming' :
+      row ? attendanceLabel(row) : 'Awaiting attendance';
+    const canJoin = cls.canJoin !== false && (state === 'live' || state === 'upcoming');
 
     return (
       <article key={cls._id} className={`student-schedule-row ${state}`}>
@@ -834,7 +859,7 @@ const overallAttendedClasses =
           <div className="student-row-meta">
             <span className="student-pill primary">{cls.classNumber}</span>
             <span className={`student-pill ${state}`}>{statusLabel}</span>
-            {cls.attendance === 'present' && <span className="student-pill success">Attendance marked</span>}
+            {row?.recorded && <span className="student-pill success">Recorded</span>}
           </div>
           <h3>{cls.topic}</h3>
           <p>
@@ -849,7 +874,7 @@ const overallAttendedClasses =
           </button>
         ) : (
           <span className={`student-status-chip ${state === 'attended' ? 'success' : 'danger'}`}>
-            {state === 'attended' ? 'Present' : 'Absent'}
+            {row?.creditSource === 'recorded' ? 'Recorded credit' : statusLabel}
           </span>
         )}
       </article>
@@ -870,9 +895,9 @@ const overallAttendedClasses =
           <small>Next scheduled classes</small>
         </div>
         <div className="student-kpi-card success">
-          <span>Attendance</span>
-          <strong>{attendanceRate}%</strong>
-          <small>Recent completed classes</small>
+          <span>Live Attendance</span>
+          <strong>{formatAttendancePercentage(attendanceRate)}</strong>
+          <small>{attendance ? `${attendance.liveAttended} of ${attendance.verifiedLiveClasses} resolved live classes` : 'Awaiting attendance data'}</small>
         </div>
       </div>
 
@@ -931,6 +956,39 @@ const overallAttendedClasses =
               ) : missedClasses.map(cls => renderClassRow(cls, 'missed'))}
             </section>
           </div>
+          {unverifiedClasses.length > 0 && (
+            <section className="student-section-panel">
+              <div className="student-section-head compact"><h2>Attendance awaiting verification</h2></div>
+              <ul>
+                {unverifiedClasses.map(cls => {
+                  const row = classAttendance(cls)!;
+                  return <li key={cls._id}>{cls.classNumber} · {cls.topic} · {attendanceLabel(row)}{row.recorded ? ' · Recorded credit' : ''}</li>;
+                })}
+              </ul>
+            </section>
+          )}
+          {history.length > 0 && (
+            <details className="student-section-panel">
+              <summary>Class attendance history ({history.length})</summary>
+              <div className="table-wrapper">
+                <table>
+                  <thead><tr><th>Class</th><th>Batch</th><th>Date</th><th>Live</th><th>Recording</th><th>Credit</th></tr></thead>
+                  <tbody>
+                    {history.map(cls => {
+                      const row = classAttendance(cls)!;
+                      return (
+                        <tr key={cls._id}>
+                          <td>{cls.classNumber} · {cls.topic}</td><td>{cls.batchName ?? '—'}</td><td>{formatDateTime(cls.scheduledAt)}</td>
+                          <td>{attendanceLabel(row)}</td><td>{row.recorded ? 'Recorded' : '—'}</td>
+                          <td>{row.creditSource === 'live' ? 'Live' : row.creditSource === 'recorded' ? 'Recorded' : '—'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          )}
         </>
       )}
     </div>
@@ -957,7 +1015,7 @@ const overallAttendedClasses =
           const typeInfo = VIDEO_TYPE_INFO[lecture.videoType] || VIDEO_TYPE_INFO.other;
           const isExpanded = expandedLecture === lecture._id;
           const isCompleted = lecture.isCompleted === true;
-          const progress = isCompleted ? 100 : 0;
+          const progress = lecture.completionPercentage;
 
           return (
             <article key={lecture._id} className={`student-recording-card${isCompleted ? ' completed' : ''}`}>
@@ -968,9 +1026,16 @@ const overallAttendedClasses =
                 <div className="student-recording-copy">
                   <span>Lecture #{idx + 1} • {typeInfo.label}</span>
                   <h3>{lecture.title}</h3>
-                  <div className="student-progress-track">
-                    <div style={{ width: `${isCompleted ? 100 : progress}%` }} />
+                  <div className="student-progress-track" role="progressbar" aria-label="Unique video content watched"
+                    aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress ?? undefined}>
+                    <div style={{ width: `${progress ?? 0}%` }} />
                   </div>
+                  <small>{formatCoveragePercentage(progress)} unique content watched
+                    {lecture.durationSeconds != null && ` · ${formatRecordingTime(lecture.uniqueWatchedSeconds ?? 0)} / ${formatRecordingTime(lecture.durationSeconds)}`}
+                  </small>
+                  {lecture.recordingAttendanceEarnedAt && <small> · Recording attendance earned</small>}
+                  {lecture.historicalCompletion && <small> · Prior completion preserved</small>}
+                  {lecture.attendanceTrackingSupported === false && <small> · Attendance tracking unavailable for this player</small>}
                 </div>
                 <button className="btn btn-secondary btn-sm" onClick={() => setExpandedLecture(isExpanded ? null : lecture._id)}>
                   {isExpanded ? 'Collapse' : (lecture.lastPosition || 0) >= 2 ? 'Resume' : 'Watch'}
@@ -978,11 +1043,25 @@ const overallAttendedClasses =
               </div>
               {isExpanded && (
                 <div className="student-player-wrap">
-               <RecordedLecturePlayer
-  lecture={lecture}
-  initialPosition={lecture.lastPosition || 0}
-  onProgressSaved={refreshAttendance}
-/>
+                  <RecordedLecturePlayer
+                    key={lecture._id}
+                    lecture={lecture}
+                    initialPosition={lecture.lastPosition || 0}
+                    onProgressSaved={() => refreshAttendance(true)}
+                    onWatchProgress={progress => setLectures(current => current.map(item => item._id === lecture._id ? {
+                      ...item,
+                      verifiedWatchSeconds: Math.max(item.verifiedWatchSeconds ?? 0, progress.verifiedWatchSeconds),
+                      isCompleted: item.isCompleted || progress.isCompleted,
+                      lastPosition: progress.lastPosition,
+                      durationSeconds: progress.durationSeconds,
+                      uniqueWatchedSeconds: progress.uniqueWatchedSeconds,
+                      completionPercentage: progress.completionPercentage,
+                      fullVideoCompleted: progress.fullVideoCompleted,
+                      historicalCompletion: progress.historicalCompletion,
+                      nextUnwatchedSeconds: progress.nextUnwatchedSeconds,
+                      recordingAttendanceEarnedAt: progress.recordingAttendanceEarnedAt ?? item.recordingAttendanceEarnedAt,
+                    } : item))}
+                  />
                 </div>
               )}
             </article>
@@ -1087,10 +1166,10 @@ const overallAttendedClasses =
       <div className="student-overview-grid">
         <div className="student-overview-card">
           <span>Overall Attendance</span>
-          <strong>{overallAttendance === null ? '—' : `${overallAttendance}%`}</strong>
-          <small>{overallAttendedClasses ?? '—'} / {metrics?.eligibleOverallClasses ?? finishedClassCount} classes covered</small>
-          <small>Live Attendance: {metrics ? `${attendanceRate}%` : '—'}</small>
-          <small>Recorded Attendance: {recordedAttendance ?? '—'} classes</small>
+          <strong>{formatAttendancePercentage(overallAttendance)}</strong>
+          <small>{attendance ? `${attendance.coveredClasses} / ${attendance.finishedClasses} completed classes covered` : 'Awaiting attendance data'}</small>
+          <small>Live Attendance: {formatAttendancePercentage(attendanceRate)}</small>
+          <small>Recorded Attendance: {formatAttendancePercentage(recordedAttendance)} · {attendance?.recordedAttended ?? '—'} classes</small>
         </div>
         <div className="student-overview-card">
           <span>Recorded Lectures</span>
@@ -1413,16 +1492,16 @@ const renderSessions = () => (
       <div className="student-analytics-grid">
         {[
           { label: 'Overall progress', value: learningProgress, help: 'Combined class, recording, and assignment activity' },
-          { label: 'Attendance health', value: attendanceRate, help: 'Present rate for completed classes' },
+          { label: 'Overall attendance', value: overallAttendance, help: 'Live or recorded credit per completed class' },
           { label: 'Recording completion', value: recordingCompletion, help: 'Recorded lectures marked complete' },
           { label: 'Assignment completion', value: assignmentCompletion, help: 'Submitted work versus assigned work' },
         ].map(item => (
           <section key={item.label} className="student-analytics-card">
             <div className="student-section-head compact">
               <h2>{item.label}</h2>
-              <strong>{item.value}%</strong>
+              <strong>{formatAttendancePercentage(item.value)}</strong>
             </div>
-            <div className="student-progress-track large"><div style={{ width: `${item.value}%` }} /></div>
+            <div className="student-progress-track large"><div style={{ width: `${item.value ?? 0}%` }} /></div>
             <p>{item.help}</p>
           </section>
         ))}
@@ -1466,7 +1545,7 @@ const renderSessions = () => (
           </p>
           <div className="student-certificate-grid">
             <div><span>Progress</span><strong>{learningProgress}%</strong></div>
-            <div><span>Attendance</span><strong>{attendanceRate}%</strong></div>
+            <div><span>Overall attendance</span><strong>{formatAttendancePercentage(overallAttendance)}</strong></div>
             <div><span>Assignments</span><strong>{submittedAssignments}/{totalAssignments}</strong></div>
           </div>
         </div>
@@ -1496,11 +1575,8 @@ const renderSessions = () => (
       <div className="student-two-column">
         <section className="student-section-panel">
           <div className="student-section-head compact"><h2>Requirements</h2></div>
-          {(portalSummary?.certificate.requirements || [
-            { label: 'Progress above 80%', value: learningProgress, target: 80, passed: learningProgress >= 80 },
-            { label: 'Attendance above 70%', value: attendanceRate, target: 70, passed: attendanceRate >= 70 },
-            { label: 'Assignments submitted', value: submittedAssignments, target: totalAssignments, passed: totalAssignments === 0 || submittedAssignments >= totalAssignments },
-          ]).map((requirement) => (
+          {!portalSummary && <p className="student-panel-copy">Certificate eligibility is unavailable while attendance loads.</p>}
+          {(portalSummary?.certificate.requirements ?? []).map((requirement) => (
             <div key={requirement.label} className={`student-check-row${requirement.passed ? ' complete' : ''}`}>
               <span>{requirement.label}</span>
               <strong>{requirement.label.includes('Assignments') ? `${submittedAssignments}/${totalAssignments}` : `${requirement.value}%`}</strong>
@@ -1681,13 +1757,6 @@ const renderSessions = () => (
       (resumeFile || placementProfile?.resumeUrl ? 1 : 0) +
       (placementForm.linkedinUrl.trim() ? 1 : 0) +
       (placementForm.githubUrl.trim() ? 1 : 0);
-
-    const backendBase = import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, '') || 'http://localhost:5000';
-    const fullResumeUrl = placementProfile?.resumeUrl
-      ? placementProfile.resumeUrl.startsWith('http')
-        ? placementProfile.resumeUrl
-        : `${backendBase}${placementProfile.resumeUrl}`
-      : '';
 
     return (
       <div style={{ maxWidth: '640px', margin: '0 auto' }}>
@@ -1903,14 +1972,14 @@ const renderSessions = () => (
                   <span style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
                     {placementProfile.resumeFileName}
                   </span>
-                  <a
-                    href={fullResumeUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
                     className="btn btn-secondary btn-sm"
+                    onClick={() => void downloadResume(placementProfile._id, placementProfile.resumeFileName)
+                      .catch(() => alert('Unable to download your resume. Please sign in again or retry.'))}
                   >
-                    View PDF
-                  </a>
+                    Download resume
+                  </button>
                 </div>
               )}
             </div>

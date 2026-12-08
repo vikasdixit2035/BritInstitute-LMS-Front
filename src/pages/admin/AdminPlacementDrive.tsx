@@ -1,3 +1,4 @@
+import { downloadResume } from '../../utils/downloadResume';
 import React, { useEffect, useState } from 'react';
 import { placementDriveApi } from '../../api';
 import { formatUkDateTime } from '../../utils/ukTime';
@@ -86,13 +87,6 @@ export default function AdminPlacementDrive() {
       p.course?.title?.toLowerCase().includes(q);
     return matchesStatus && matchesSearch;
   });
-
-  const getFullAssetUrl = (url: string) => {
-    if (!url) return '#';
-    if (url.startsWith('http')) return url;
-    const base = import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, '') || 'http://localhost:5000';
-    return `${base}${url}`;
-  };
 
   const pendingCount = profiles.filter((p) => p.status === 'pending').length;
   const inReviewCount = profiles.filter((p) => p.status === 'in_review').length;
@@ -384,10 +378,10 @@ export default function AdminPlacementDrive() {
                       </td>
 
                       <td style={{ padding: '15px 16px', borderBottom: '1px solid #f1f5f9' }}>
-                        <a
-                          href={getFullAssetUrl(item.resumeUrl)}
-                          target="_blank"
-                          rel="noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => void downloadResume(item._id, item.resumeFileName)
+                            .catch(() => alert('Unable to download this resume. Please retry.'))}
                           className="btn btn-secondary btn-sm"
                           style={{
                             display: 'inline-flex',
@@ -403,8 +397,8 @@ export default function AdminPlacementDrive() {
                           }}
                           title={item.resumeFileName}
                         >
-                          📄 {item.resumeFileName || 'Open Resume'}
-                        </a>
+                          📄 {item.resumeFileName || 'Download resume'}
+                        </button>
                       </td>
 
                       <td style={{ padding: '15px 16px', borderBottom: '1px solid #f1f5f9' }}>

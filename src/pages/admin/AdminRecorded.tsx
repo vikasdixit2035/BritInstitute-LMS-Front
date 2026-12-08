@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { batchApi, recordedApi } from '../../api';
+import { batchApi, liveClassApi, recordedApi } from '../../api';
 import RecordedLecturePlayer from '../../components/RecordedLecturePlayer';
 import { formatUkDate } from '../../utils/ukTime';
 
@@ -8,8 +8,12 @@ interface Lecture {
   _id: string; title: string; description: string; videoUrl: string;
   videoType: string; recordingSource?: string; recordingStatus?: string;
   isPlayable?: boolean;
+  liveClass?: string;
+  attendanceTrackingSupported?: boolean;
   order: number; batch: Batch; createdAt: string;
 }
+
+type FinishedClass = { _id: string; classNumber: string; topic: string; status: string };
 
 const typeLabels: Record<string, { label: string; icon: string }> = {
   youtube:     { label: 'YouTube', icon: '▶️' },
@@ -27,7 +31,7 @@ export default function AdminRecorded() {
   const [editLecture, setEditLecture] = useState<Lecture | null>(null);
   const [linkLecture, setLinkLecture] = useState<Lecture | null>(null);
   const [playerLecture, setPlayerLecture] = useState<Lecture | null>(null);
-  const [form, setForm] = useState({ batch: '', title: '', description: '', videoUrl: '', videoType: 'youtube', order: '0' });
+  const [form, setForm] = useState({ batch: '', title: '', description: '', videoUrl: '', videoType: 'youtube', order: '0', liveClassId: '' });
   const [linkForm, setLinkForm] = useState({ videoUrl: '', videoType: 'youtube' });
   const [error, setError] = useState('');
   const [linkError, setLinkError] = useState('');
@@ -35,6 +39,19 @@ export default function AdminRecorded() {
   const [saving, setSaving] = useState(false);
   const [savingLink, setSavingLink] = useState(false);
   const [syncingZoom, setSyncingZoom] = useState(false);
+  const [finishedClasses, setFinishedClasses] = useState<FinishedClass[]>([]);
+  const [classLoadError, setClassLoadError] = useState(false);
+
+  useEffect(() => {
+    setFinishedClasses([]);
+    setClassLoadError(false);
+    if (!showModal || !form.batch || editLecture?.liveClass) return;
+    let active = true;
+    liveClassApi.getByBatch(form.batch).then(({ data }) => {
+      if (active) setFinishedClasses((data.liveClasses as FinishedClass[]).filter(cls => cls.status === 'ended'));
+    }).catch(() => { if (active) setClassLoadError(true); });
+    return () => { active = false; };
+  }, [showModal, form.batch, editLecture?.liveClass]);
 
   const fetchAll = async () => {
     try {
@@ -48,13 +65,13 @@ export default function AdminRecorded() {
 
   const openCreate = () => {
     setEditLecture(null);
-    setForm({ batch: batches[0]?._id || '', title: '', description: '', videoUrl: '', videoType: 'youtube', order: '0' });
+    setForm({ batch: batches[0]?._id || '', title: '', description: '', videoUrl: '', videoType: 'youtube', order: '0', liveClassId: '' });
     setError(''); setShowModal(true);
   };
 
   const openEdit = (l: Lecture) => {
     setEditLecture(l);
-    setForm({ batch: l.batch?._id || '', title: l.title, description: l.description, videoUrl: l.videoUrl, videoType: l.videoType, order: String(l.order) });
+    setForm({ batch: l.batch?._id || '', title: l.title, description: l.description, videoUrl: l.videoUrl, videoType: l.videoType, order: String(l.order), liveClassId: l.liveClass ?? '' });
     setError(''); setShowModal(true);
   };
 
@@ -70,7 +87,8 @@ export default function AdminRecorded() {
     if (!form.batch || !form.title || !form.videoUrl) { setError('Batch, title and video URL are required'); return; }
     setSaving(true);
     try {
-      const payload = { ...form, order: Number(form.order) };
+      const { liveClassId, ...values } = form;
+      const payload = { ...values, order: Number(form.order), ...(liveClassId ? { liveClassId } : {}) };
       if (editLecture) await recordedApi.update(editLecture._id, payload);
       else await recordedApi.create(payload);
       await fetchAll();
@@ -108,9 +126,15 @@ export default function AdminRecorded() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this lecture?')) return;
-    await recordedApi.delete(id);
-    await fetchAll();
+    if (!confirm('Archive this lecture and preserve student progress?')) return;
+    try {
+      await recordedApi.delete(id);
+      await fetchAll();
+      setNotice('Lecture archived. Student progress was preserved.');
+    } catch (error: unknown) {
+      const apiError = error as { response?: { data?: { message?: string } } };
+      setError(apiError.response?.data?.message ?? 'Unable to archive this lecture.');
+    }
   };
 
   const handleSyncZoom = async () => {
@@ -172,7 +196,12 @@ export default function AdminRecorded() {
                 return (
                   <tr key={l._id}>
                     <td style={{ color: 'var(--text-muted)' }}>{l.order}</td>
-                    <td><strong>{l.title}</strong>{l.description && <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{l.description.slice(0, 50)}…</p>}</td>
+                    <td>
+                      <strong>{l.title}</strong>
+                      {l.description && <p className="text-muted">{l.description.slice(0, 50)}…</p>}
+                      <small>{l.liveClass ? 'Linked to a live class' : 'Standalone lecture'}</small>
+                      {l.attendanceTrackingSupported === false && <p className="text-muted">Player requires attendance review</p>}
+                    </td>
                     <td><span className="badge badge-scheduled" style={{background: 'var(--accent-light)', color: 'var(--accent)'}}>{l.batch?.name}</span></td>
                     <td style={{ color: 'var(--text-muted)' }}>{l.batch?.course?.title || '—'}</td>
                     <td><span className={`badge badge-${l.videoType}`}>{type.icon} {type.label}</span></td>
@@ -244,7 +273,7 @@ export default function AdminRecorded() {
             <div className="grid-2">
               <div className="form-group">
                 <label className="form-label">Batch</label>
-                <select className="form-select" value={form.batch} onChange={e => setForm(f => ({ ...f, batch: e.target.value }))}>
+                <select className="form-select" value={form.batch} disabled={Boolean(editLecture?.liveClass)} onChange={e => setForm(f => ({ ...f, batch: e.target.value, liveClassId: '' }))}>
                   <option value="">— Select Batch —</option>
                   {batches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}
                 </select>
@@ -259,6 +288,20 @@ export default function AdminRecorded() {
                   <option value="other">🔗 Other</option>
                 </select>
               </div>
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="recorded-class-link">Original live class</label>
+              {editLecture?.liveClass ? (
+                <input id="recorded-class-link" className="form-input" value="Original live class link retained" disabled />
+              ) : (
+                <select id="recorded-class-link" className="form-select" value={form.liveClassId}
+                  onChange={event => setForm(current => ({ ...current, liveClassId: event.target.value }))}>
+                  <option value="">Standalone lecture</option>
+                  {finishedClasses.map(cls => <option key={cls._id} value={cls._id}>{cls.classNumber} · {cls.topic}</option>)}
+                </select>
+              )}
+              {classLoadError && <small role="alert">Unable to load finished classes for this batch.</small>}
+              {!editLecture?.liveClass && <small>For a class with an existing recording, use Update Link on that recording to preserve progress.</small>}
             </div>
             <div className="form-group">
               <label className="form-label">Lecture Title</label>

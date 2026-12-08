@@ -1,3 +1,4 @@
+import { getClassJoinError, joinClass } from '../utils/joinClass';
 
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -49,12 +50,12 @@ const MeetingReminderPopup = () => {
     let checking = false;
 
     const checkLiveClasses = async () => {
-      if (checking || joiningRef.current) return;
+      if (checking || joiningRef.current || document.visibilityState === 'hidden') return;
 
       checking = true;
 
       try {
-        const response = await liveClassApi.getMine();
+        const response = await liveClassApi.getOngoing();
 
         if (cancelled) return;
 
@@ -94,7 +95,9 @@ const MeetingReminderPopup = () => {
       30000
     );
 
+    document.addEventListener('visibilitychange', checkLiveClasses);
     return () => {
+      document.removeEventListener('visibilitychange', checkLiveClasses);
       cancelled = true;
       window.clearInterval(interval);
     };
@@ -121,64 +124,14 @@ const MeetingReminderPopup = () => {
 
     const classId = liveClass._id;
 
-    const zoomWindow = window.open(
-      'about:blank',
-      '_blank'
-    );
-
-    if (zoomWindow) {
-      zoomWindow.opener = null;
-    }
-
     try {
-      const response = await liveClassApi.attend(
-        classId
-      );
-
-      const meetingLink =
-        response.data?.meetingLink;
-
-      if (
-        !response.data?.success ||
-        typeof meetingLink !== 'string'
-      ) {
-        throw new Error(
-          'Meeting link unavailable'
-        );
-      }
-
-      const url = new URL(meetingLink);
-
-      const isZoomHost =
-        url.hostname === 'zoom.us' ||
-        url.hostname.endsWith('.zoom.us') ||
-        url.hostname === 'zoomgov.com' ||
-        url.hostname.endsWith('.zoomgov.com');
-
-      if (
-        url.protocol !== 'https:' ||
-        !isZoomHost
-      ) {
-        throw new Error(
-          'Invalid Zoom meeting link'
-        );
-      }
-
-      if (zoomWindow && !zoomWindow.closed) {
-        zoomWindow.location.href = url.href;
-      } else {
-        window.location.assign(url.href);
-      }
+      await joinClass(classId, liveClassApi.attend);
 
       dismissedClasses.current.add(classId);
 
       setLiveClass(null);
-    } catch {
-      zoomWindow?.close();
-
-      setError(
-        'Unable to join the class. Please try again or contact support.'
-      );
+    } catch (error) {
+      setError(getClassJoinError(error));
     } finally {
       setJoining(false);
       joiningRef.current = false;

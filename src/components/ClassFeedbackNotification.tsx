@@ -1,10 +1,9 @@
+import { API_URL } from '../config/api';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-const base =
-  import.meta.env.VITE_API_URL ||
-  'http://localhost:5001/api';
+const base = API_URL;
 
 interface FeedbackItem {
   _id: string;

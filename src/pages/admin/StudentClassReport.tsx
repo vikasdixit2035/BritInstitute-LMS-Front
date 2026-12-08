@@ -1,14 +1,14 @@
+import { formatCoveragePercentage } from '../../utils/recordingHeartbeat';
+import { useAttendanceRefresh } from '../../components/useAttendanceRefresh';
+import type { AttendanceSummary, AttendanceStatus, ClassAttendance } from '../../utils/attendance';
+import ZoomAttendanceReview from './ZoomAttendanceReview';
 
 import { useEffect, useState } from 'react';
 import { adminApi, superAdminApi } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { formatUkDateTime } from '../../utils/ukTime';
 
-type LiveStatus =
-  | 'present'
-  | 'absent'
-  | 'pending'
-  | 'unresolved';
+type LiveStatus = AttendanceStatus;
 
 type RecordingStatus =
   | 'completed'
@@ -16,7 +16,7 @@ type RecordingStatus =
   | 'not_watched'
   | 'not_available';
 
-interface ClassReportRow {
+interface ClassReportRow extends ClassAttendance {
   classId: string;
   batchId: string;
   batchName: string;
@@ -51,12 +51,14 @@ interface ClassReportRow {
     status: string;
     viewingStatus: RecordingStatus;
     reportedWatchSeconds: number;
+    completionPercentage: number | null;
+    historicalCompletion: boolean;
     lastPositionSeconds: number;
     isCompleted: boolean;
     progressUpdatedAt: string | null;
   } | null;
 
-  overallCoverage: 'completed' | 'incomplete' | 'pending';
+  overallCoverage: 'completed' | 'incomplete' | 'pending' | 'cancelled';
 }
 
 interface RecordingRow {
@@ -66,12 +68,15 @@ interface RecordingRow {
   title: string;
   status: RecordingStatus;
   watchDuration: number;
+  completionPercentage: number | null;
+  historicalCompletion: boolean;
   lastPosition: number;
   lastProgressUpdate: string | null;
 }
 
 interface ClassReport {
   studentId: string;
+  attendanceRevision?: string;
 
   student: {
     _id: string;
@@ -84,7 +89,7 @@ interface ClassReport {
     name: string;
   }[];
 
-  summary: {
+  summary: AttendanceSummary & {
     totalClasses: number;
     totalConductedClasses: number;
     upcomingClasses: number;
@@ -96,7 +101,7 @@ interface ClassReport {
     recordedCompleted: number;
     recordedInProgress: number;
     recordedNotWatched: number;
-    totalWatchSeconds: number;
+    totalUniqueWatchedSeconds: number;
     coveredClasses: number;
     overallCoveragePercentage: number;
     manualAttendanceCount: number;
@@ -139,7 +144,11 @@ const formatDate = (value: string | null): string =>
 const statusLabels: Record<string, string> = {
   present: 'Present',
   absent: 'Absent',
-  pending: 'Upcoming',
+  pending: 'Pending',
+  upcoming: 'Upcoming',
+  cancelled: 'Cancelled',
+  recorded: 'Recorded',
+  live: 'Live',
   unresolved: 'Unresolved',
   completed: 'Completed',
   in_progress: 'In Progress',
@@ -234,6 +243,8 @@ export default function StudentClassReport({
   const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
+    setReport(null);
+    setLoading(true);
     setEditingClass(null);
     setReason('');
     setSaveError('');
@@ -244,9 +255,7 @@ export default function StudentClassReport({
     let cancelled = false;
 
     const loadReport = async () => {
-      setLoading(true);
       setError('');
-      setReport(null);
 
       try {
         const res =
@@ -298,6 +307,8 @@ export default function StudentClassReport({
       cancelled = true;
     };
   }, [studentId, refreshCount]);
+
+  useAttendanceRefresh(studentId, report?.attendanceRevision, () => setRefreshCount(count => count + 1), studentId);
 
   const openAttendanceEditor = (
     cls: ClassReportRow
@@ -375,7 +386,7 @@ export default function StudentClassReport({
     }
   };
 
-  if (loading) {
+  if (loading || (report && report.studentId !== studentId)) {
     return (
       <div className="loading-center">
         <div className="spinner" />
@@ -384,7 +395,7 @@ export default function StudentClassReport({
     );
   }
 
-  if (error) {
+  if (error && !report) {
     return (
       <div>
         <div className="alert alert-error">
@@ -451,13 +462,23 @@ export default function StudentClassReport({
       color: '#dc2626',
     },
     {
+      label: 'Recorded Attendance',
+      value: `${summary.recordedAttendancePercentage}%`,
+      color: '#16a34a',
+    },
+    {
+      label: 'Pending Verification',
+      value: summary.pendingClasses,
+      color: '#2563eb',
+    },
+    {
       label: 'Overall Class Coverage',
       value: `${summary.overallCoveragePercentage}%`,
       color: '#2563eb',
     },
     {
-      label: 'Reported Watch Time',
-      value: formatDuration(summary.totalWatchSeconds),
+      label: 'Unique Recording Time',
+      value: formatDuration(summary.totalUniqueWatchedSeconds),
       color: '#1e293b',
     },
     {
@@ -492,6 +513,9 @@ export default function StudentClassReport({
       return cls.isUpcoming;
     }
 
+    if (classFilter === 'cancelled') return cls.cancelled;
+    if (classFilter === 'pending') return cls.completed && cls.live.status === 'pending';
+    if (classFilter === 'recorded') return cls.recorded;
     if (classFilter === 'manual') {
       return cls.attendance.isManualOverride;
     }
@@ -593,6 +617,8 @@ export default function StudentClassReport({
         ))}
       </div>
 
+      {error && <div className="alert alert-error" role="status">{error} The last loaded results are shown.</div>}
+
       {/* Report Tabs */}
 
       <div
@@ -662,6 +688,9 @@ export default function StudentClassReport({
             <option value="all">All Classes</option>
             <option value="previous">Previous Classes</option>
             <option value="upcoming">Upcoming Classes</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="pending">Pending Verification</option>
+            <option value="recorded">Recorded Attendance</option>
             <option value="present">Present</option>
             <option value="absent">Absent</option>
             <option value="unresolved">Unresolved</option>
@@ -696,7 +725,7 @@ export default function StudentClassReport({
                 <th>Scheduled Date</th>
                 <th>Live Attendance</th>
                 <th>Recording Status</th>
-                <th>Reported Watch Time</th>
+                <th>Unique Content Watched</th>
                 <th>Coverage</th>
                 <th>Action</th>
               </tr>
@@ -727,7 +756,7 @@ export default function StudentClassReport({
 
                   <td>
                     <StatusBadge
-                      status={cls.live.status}
+                      status={cls.isUpcoming ? 'upcoming' : cls.live.status}
                     />
 
                     {cls.attendance.isManualOverride && (
@@ -751,7 +780,7 @@ export default function StudentClassReport({
                       </div>
                     )}
 
-                    {cls.live.status === 'unresolved' && (
+                    {cls.completed && (cls.live.status === 'unresolved' || cls.live.status === 'pending') && (
                       <div className="text-muted">
                         Zoom: {cls.attendance.zoomSyncStatus}
                       </div>
@@ -761,7 +790,7 @@ export default function StudentClassReport({
                   <td>
                     <StatusBadge
                       status={
-                        cls.recording?.viewingStatus ||
+                        (cls.recorded ? 'recorded' : cls.recording?.viewingStatus) ||
                         'not_available'
                       }
                     />
@@ -769,15 +798,13 @@ export default function StudentClassReport({
 
                   <td>
                     {cls.recording
-                      ? formatDuration(
-                          cls.recording.reportedWatchSeconds
-                        )
+                      ? `${formatCoveragePercentage(cls.recording.completionPercentage)}${cls.recording.historicalCompletion ? ' · Prior completion' : ''}`
                       : '—'}
                   </td>
 
                   <td>
                     <StatusBadge
-                      status={cls.overallCoverage}
+                      status={cls.creditSource ?? cls.overallCoverage}
                     />
                   </td>
 
@@ -830,7 +857,7 @@ export default function StudentClassReport({
               <tr>
                 <th>Recorded Lecture</th>
                 <th>Viewing Status</th>
-                <th>Reported Watch Time</th>
+                <th>Unique Content Watched</th>
                 <th>Last Position</th>
                 <th>Last Progress Update</th>
               </tr>
@@ -854,7 +881,7 @@ export default function StudentClassReport({
                   </td>
 
                   <td>
-                    {formatDuration(item.watchDuration)}
+                    {formatCoveragePercentage(item.completionPercentage)}{item.historicalCompletion ? ' · Prior completion' : ''}
                   </td>
 
                   <td>
@@ -948,6 +975,8 @@ export default function StudentClassReport({
               </div>
             </div>
 
+            <ZoomAttendanceReview key={editingClass.classId} classId={editingClass.classId} studentId={studentId} />
+
             {saveError && (
               <div className="alert alert-error">
                 {saveError}
@@ -1024,11 +1053,8 @@ export default function StudentClassReport({
         className="text-muted"
         style={{ marginTop: '18px', fontSize: '12px' }}
       >
-        Live attendance and recorded lecture progress are
-        tracked separately. Overall class coverage counts
-        each completed class only once. Unresolved attendance
-        requires verification. Recorded watch time is reported
-        progress and is not independently verified viewing time.
+        Report totals cover current and historical batches. Live attendance uses resolved live classes. Recorded attendance and overall coverage use all completed classes.
+        Each covered class earns one overall credit. Pending and unresolved rows remain visible for review.
       </p>
     </div>
   );

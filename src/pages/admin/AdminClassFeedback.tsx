@@ -1,6 +1,7 @@
+import { API_URL } from '../../config/api';
 import { useEffect, useState } from 'react';
 import './AdminClassFeedback.css';
-const base = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+const base = API_URL;
 type Item = {
   _id: string;
   topic: string;
