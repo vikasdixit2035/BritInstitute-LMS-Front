@@ -1,3 +1,4 @@
+import ClassFeedbackNotification from '../components/ClassFeedbackNotification';
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -7,6 +8,10 @@ import ChangePasswordForm from '../components/ChangePasswordForm';
 const navItems = [
   { label: 'Dashboard', path: '/superadmin' },
   { label: 'Teachers', path: '/superadmin/teachers' },
+  {
+    label: 'Class & Teacher Feedback',
+    path: '/superadmin/class-feedback',
+  },
   { label: 'Operations', path: '/admin' },
 ];
 
@@ -94,6 +99,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
       </aside>
 
       <main style={{ flex: 1, padding: '36px', minWidth: 0, overflowY: 'auto' }}>
+        <ClassFeedbackNotification />
         <div className="slide-in">{children}</div>
       </main>
 

@@ -37,6 +37,8 @@ import AdminPlacementDrive from './pages/admin/AdminPlacementDrive';
 // Super Admin
 import SuperAdminLayout from './layouts/SuperAdminLayout';
 import SuperAdminTeachers from './pages/superadmin/SuperAdminTeachers';
+import ClassFeedbackPopup from './components/ClassFeedbackPopup';
+import AdminClassFeedback from './pages/admin/AdminClassFeedback';
 
 // Route Guard
 function ProtectedRoute({
@@ -134,6 +136,7 @@ function StudentShell() {
   return (
     <>
       <StudentDashboard />
+      <ClassFeedbackPopup />
 
       <WhatsAppSupport
         studentName={user?.name}
@@ -453,6 +456,28 @@ function AppRoutes() {
           <ProtectedRoute roles={['superadmin']}>
             <SuperAdminLayout>
               <SuperAdminTeachers />
+            </SuperAdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Class and Teacher Feedback — management only */}
+      <Route
+        path="/admin/class-feedback"
+        element={
+          <ProtectedRoute roles={['admin', 'superadmin']}>
+            <AdminShell>
+              <AdminClassFeedback />
+            </AdminShell>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/superadmin/class-feedback"
+        element={
+          <ProtectedRoute roles={['superadmin']}>
+            <SuperAdminLayout>
+              <AdminClassFeedback />
             </SuperAdminLayout>
           </ProtectedRoute>
         }
