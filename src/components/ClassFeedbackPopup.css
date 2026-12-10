@@ -1,0 +1,210 @@
+.class-feedback-dialog,
+.feedback-access-panel {
+  --feedback-blue: #17365d;
+  --feedback-gold: #e4bd61;
+  --feedback-border: #d6e0eb;
+  color: var(--feedback-blue);
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.class-feedback-dialog {
+  position: fixed;
+  width: min(640px, calc(100% - 24px));
+  max-height: min(760px, calc(100dvh - 24px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--feedback-border);
+  border-radius: 18px;
+  box-shadow: 0 20px 65px #0a223b55;
+  overflow: auto;
+}
+
+.class-feedback-dialog::backdrop {
+  background: #0a223bb8;
+}
+
+.class-feedback-header {
+  padding: 24px clamp(16px, 5vw, 32px) 20px;
+  color: #fff;
+  background: #17365d;
+  border-top: 5px solid var(--feedback-gold);
+}
+
+.class-feedback-header h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 4vw, 1.85rem);
+  color: #fff;
+}
+
+.class-feedback-header p {
+  margin: 6px 0 16px;
+  color: #ffdf93;
+  font-weight: 600;
+}
+
+.class-feedback-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff40;
+}
+
+.class-feedback-details dt {
+  color: #dbe7f5;
+  font-size: 0.8rem;
+}
+
+.class-feedback-details dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.class-feedback-body {
+  display: grid;
+  gap: 16px;
+  padding: 20px clamp(16px, 5vw, 32px);
+}
+
+.class-feedback-main-rating {
+  background: #fff7e4;
+  border: 1px solid #ead8a9;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.class-feedback-teacher-ratings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 12px;
+}
+
+.class-feedback-teacher-ratings fieldset {
+  background: #f3f7fc;
+  border-radius: 10px;
+}
+
+.class-feedback-rating {
+  min-width: 0;
+  margin: 0;
+  padding: 0 8px 4px;
+  border: 0;
+}
+
+.class-feedback-rating legend,
+.class-feedback-body label {
+  font-weight: 650;
+}
+
+.class-feedback-stars {
+  display: flex;
+  max-width: 225px;
+}
+
+.class-feedback-stars button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: #62758c;
+  background: transparent;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.class-feedback-stars button[data-filled='true'] {
+  color: #875800;
+  background: #ffeac0;
+}
+
+.class-feedback-dialog button:focus-visible,
+.feedback-access-panel button:focus-visible,
+.class-feedback-body textarea:focus-visible {
+  outline: 2px solid #2961a3;
+  outline-offset: 2px;
+}
+
+.class-feedback-body textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid var(--feedback-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--feedback-blue);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.class-feedback-error {
+  margin: 0;
+  color: #a42126;
+}
+
+.class-feedback-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px clamp(16px, 5vw, 32px);
+  background: #fff;
+  border-top: 1px solid var(--feedback-border);
+}
+
+.class-feedback-submit,
+.class-feedback-later {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--feedback-blue);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.class-feedback-submit {
+  background: var(--feedback-blue);
+  color: #fff;
+}
+
+.class-feedback-later {
+  background: #fff;
+  color: var(--feedback-blue);
+}
+
+.class-feedback-submit:disabled,
+.class-feedback-later:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.feedback-access-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 100px;
+  z-index: 900;
+  width: min(260px, calc(100vw - 48px));
+  padding: 14px 16px;
+  border: 1px solid var(--feedback-border);
+  border-top: 4px solid var(--feedback-gold);
+  border-radius: 12px;
+  box-shadow: 0 5px 20px #0a223b28;
+}
+
+.feedback-access-panel p {
+  margin: 6px 0 10px;
+  font-size: 0.875rem;
+}
+
+.feedback-access-panel button {
+  width: 100%;
+}

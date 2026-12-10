@@ -39,6 +39,7 @@ const AdminCurriculum = lazy(() => import('./pages/admin/AdminCurriculum'));
 const AdminActivity = lazy(() => import('./pages/admin/AdminActivity'));
 const AdminPlacementDrive = lazy(() => import('./pages/admin/AdminPlacementDrive'));
 const SuperAdminTeachers = lazy(() => import('./pages/superadmin/SuperAdminTeachers'));
+const InactiveLearners = lazy(() => import('./pages/superadmin/InactiveLearners'));
 const AdminClassFeedback = lazy(() => import('./pages/admin/AdminClassFeedback'));
 
 // Route Guard
@@ -445,11 +446,18 @@ function AppRoutes() {
         element={
           <ProtectedRoute roles={['superadmin']}>
             <SuperAdminLayout>
-              <SuperAdminTeachers />
+              <InactiveLearners dashboard />
             </SuperAdminLayout>
           </ProtectedRoute>
         }
       />
+
+      <Route path="/superadmin/inactive-learners" element={
+        <ProtectedRoute roles={['superadmin']}><SuperAdminLayout><InactiveLearners /></SuperAdminLayout></ProtectedRoute>
+      } />
+      <Route path="/superadmin/students" element={
+        <ProtectedRoute roles={['superadmin']}><SuperAdminLayout><AdminUsers /></SuperAdminLayout></ProtectedRoute>
+      } />
 
       <Route
         path="/superadmin/teachers"

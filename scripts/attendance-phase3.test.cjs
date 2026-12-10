@@ -24,8 +24,9 @@ test('frontend distinguishes zero from unavailable and labels all attendance out
   assert.equal(utils.formatAttendancePercentage(0), '0%');
   assert.equal(utils.formatAttendancePercentage(undefined), '—');
   assert.equal(utils.attendanceLabel({ liveStatus: 'pending', upcoming: true }), 'Upcoming');
-  assert.equal(utils.attendanceLabel({ liveStatus: 'pending', upcoming: false }), 'Pending');
-  for (const [status, label] of [['present', 'Present'], ['absent', 'Absent'], ['unresolved', 'Unresolved'], ['cancelled', 'Cancelled']]) {
+  assert.equal(utils.attendanceLabel({ liveStatus: 'pending', upcoming: false }), 'Attendance Verification Pending');
+  assert.equal(utils.attendanceLabel({ liveStatus: 'unresolved', upcoming: false, historicalUnverified: true }), 'Historical · verification pending');
+  for (const [status, label] of [['present', 'Present'], ['absent', 'Absent'], ['unresolved', 'Attendance Verification Pending'], ['cancelled', 'Cancelled']]) {
     assert.equal(utils.attendanceLabel({ liveStatus: status, upcoming: false }), label);
   }
 });

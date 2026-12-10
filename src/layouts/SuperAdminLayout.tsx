@@ -7,6 +7,8 @@ import ChangePasswordForm from '../components/ChangePasswordForm';
 
 const navItems = [
   { label: 'Dashboard', path: '/superadmin' },
+  { label: 'Students', path: '/superadmin/students' },
+  { label: 'Inactive Learners', path: '/superadmin/inactive-learners' },
   { label: 'Teachers', path: '/superadmin/teachers' },
   {
     label: 'Class & Teacher Feedback',
@@ -27,8 +29,10 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
     navigate('/login');
   };
 
+  const engagementView = location.pathname === '/superadmin' || location.pathname === '/superadmin/inactive-learners';
+
   return (
-    <div style={{ display: 'flex', minHeight: '100vh' }}>
+    <div className={engagementView ? 'learner-shell' : undefined} style={{ display: 'flex', minHeight: '100vh' }}>
       <aside
         style={{
           width: '264px',
@@ -53,6 +57,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
         <nav style={{ padding: '18px 12px', flex: 1 }}>
           {navItems.map((item) => {
             const active = location.pathname === item.path;
+            const brandedActive = active && engagementView;
             return (
               <Link
                 key={item.path}
@@ -66,12 +71,12 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
                   textDecoration: 'none',
                   marginBottom: '6px',
                   color: active ? '#fff' : 'var(--text-secondary)',
-                  background: active ? 'linear-gradient(135deg, #059669, #10b981)' : 'transparent',
+                  background: brandedActive ? '#17365d' : active ? 'linear-gradient(135deg, #059669, #10b981)' : 'transparent',
                   fontWeight: active ? '700' : '500',
                   fontSize: '14px',
                   transition: 'all 0.2s ease',
-                  boxShadow: active ? '0 10px 24px rgba(16,185,129,0.2)' : 'none',
-                  border: active ? '1px solid rgba(16,185,129,0.2)' : '1px solid transparent',
+                  boxShadow: brandedActive ? '0 5px 16px #17365d24' : active ? '0 10px 24px rgba(16,185,129,0.2)' : 'none',
+                  border: brandedActive ? '1px solid #254873' : active ? '1px solid rgba(16,185,129,0.2)' : '1px solid transparent',
                 }}
               >
                 <span>{item.label}</span>

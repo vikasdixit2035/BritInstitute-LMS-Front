@@ -12,6 +12,10 @@ export interface AttendanceSummary {
   liveAttendancePercentage: number;
   recordedAttendancePercentage: number;
   overallCoveragePercentage: number;
+  overallCoverageClasses: number;
+  pendingVerificationClasses: number;
+  historicalUnverifiedClasses: number;
+  certificateAttendancePercentage: number;
 }
 
 export type AttendanceStatus = 'present' | 'absent' | 'pending' | 'unresolved' | 'cancelled';
@@ -25,12 +29,15 @@ export interface ClassAttendance {
   completed: boolean;
   upcoming: boolean;
   cancelled: boolean;
+  historicalUnverified?: boolean;
 }
 
-export const attendanceLabel = (row: Pick<ClassAttendance, 'liveStatus' | 'upcoming'>): string => {
+export const attendanceLabel = (row: Pick<ClassAttendance, 'liveStatus' | 'upcoming' | 'historicalUnverified'>): string => {
+  if (row.historicalUnverified) return 'Historical · verification pending';
   if (row.upcoming) return 'Upcoming';
   return {
-    present: 'Present', absent: 'Absent', pending: 'Pending', unresolved: 'Unresolved', cancelled: 'Cancelled',
+    present: 'Present', absent: 'Absent', pending: 'Attendance Verification Pending',
+    unresolved: 'Attendance Verification Pending', cancelled: 'Cancelled',
   }[row.liveStatus];
 };
 

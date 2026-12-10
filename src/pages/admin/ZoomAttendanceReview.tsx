@@ -6,6 +6,8 @@ interface Review {
   zoomAttendanceFailure?: string;
   zoomAttendanceUnresolvedCount?: number;
   zoomAttendanceReview?: Array<{ name: string; reason: string }>;
+  zoomAttendanceLearnerReview?: Array<{ student: string; reason: string }>;
+  zoomAttendancePolicyAttempts?: number;
 }
 
 export default function ZoomAttendanceReview({ classId, studentId }: { classId: string; studentId: string }) {
@@ -51,6 +53,9 @@ export default function ZoomAttendanceReview({ classId, studentId }: { classId: 
         <>
           <p>Zoom sync {review.zoomAttendanceSyncStatus ?? 'unknown'}</p>
           {review.zoomAttendanceFailure && <p>{review.zoomAttendanceFailure.replace(/_/g, ' ')}</p>}
+          {review.zoomAttendanceLearnerReview?.filter(row => row.student === studentId).map(row =>
+            <p key={row.student}>Learner evidence: {row.reason.replace(/_/g, ' ')}</p>)}
+          {review.zoomAttendancePolicyAttempts !== undefined && <p>Automatic attempts: {review.zoomAttendancePolicyAttempts} / 8</p>}
           {review.zoomAttendanceUnresolvedCount !== undefined && (
             <p>{review.zoomAttendanceUnresolvedCount} students awaiting verification</p>
           )}

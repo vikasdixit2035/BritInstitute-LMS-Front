@@ -52,6 +52,12 @@ export const adminApi = {
 
 export const superAdminApi = {
   getStats: () => api.get('/superadmin/stats'),
+  getEngagement: (params: object, signal?: AbortSignal) => api.get('/superadmin/engagement', { params, signal }),
+  getEngagementSummary: () => api.get('/superadmin/engagement/summary'),
+  getEngagementDetails: (studentId: string) => api.get(`/superadmin/engagement/students/${studentId}`),
+  exportEngagement: (params: object) => api.get('/superadmin/engagement/export', { params, responseType: 'blob' }),
+  verifyMentoringAttendance: (bookingId: string, attendedAt: string) =>
+    api.put(`/superadmin/engagement/mentoring/${bookingId}`, { attendedAt }),
 
   getTeachers: () => api.get('/superadmin/teachers'),
 
@@ -200,6 +206,8 @@ export const batchApi = {
   delete: (id: string, pin: string) => api.delete(`/admin/batches/${id}`, { data: { pin } }),
   addStudent: (batchId: string, studentId: string) =>
     api.post(`/admin/batches/${batchId}/students`, { studentId }),
+  transferStudent: (batchId: string, studentId: string, targetBatchId: string) =>
+    api.post(`/admin/batches/${batchId}/students/transfer`, { studentId, targetBatchId }),
   removeStudent: (batchId: string, studentId: string) =>
     api.delete(`/admin/batches/${batchId}/students/${studentId}`),
   getFormerStudents: (batchId: string) => api.get(`/admin/batches/${batchId}/students/former`),

@@ -598,9 +598,13 @@ export default function AdminBatches() {
                 <section>
                   <h3>Batch Attendance</h3>
                   <p className="text-muted">
-                    {report.summary.coveredClasses}/{report.summary.finishedClasses} completed classes covered ·
+                    {report.summary.coveredClasses}/{report.summary.overallCoverageClasses} completed classes covered ·
                     {' '}Overall {report.summary.overallCoveragePercentage}% · Live {report.summary.liveAttendancePercentage}% ·
                     {' '}Recorded {report.summary.recordedAttendancePercentage}%
+                  </p>
+                  <p className="text-muted">
+                    Pending verification: {report.summary.pendingVerificationClasses}
+                    {!!report.summary.historicalUnverifiedClasses && ` · Historical classes excluded from coverage: ${report.summary.historicalUnverifiedClasses}`}
                   </p>
                   {report.classes.length === 0 ? (
                     <p>No classes in this student’s batch attendance scope.</p>
@@ -613,7 +617,7 @@ export default function AdminBatches() {
                             <tr key={row.classId}>
                               <td>{row.classNumber} · {row.topic}</td><td>{fmt(row.scheduledAt)}</td>
                               <td>{attendanceLabel(row)}</td><td>{row.recorded ? 'Recorded' : '—'}</td>
-                              <td>{row.creditSource === 'live' ? 'Live' : row.creditSource === 'recorded' ? 'Recorded' : '—'}</td>
+                              <td>{row.creditSource === 'live' ? 'Live' : row.creditSource === 'recorded' ? 'Recorded' : row.creditSource === 'legacy' ? 'Historical' : '—'}</td>
                             </tr>
                           ))}
                         </tbody>
