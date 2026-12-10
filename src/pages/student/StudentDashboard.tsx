@@ -164,6 +164,8 @@ interface Curriculum {
 }
 
 interface StudentPortalSummary {
+  currentBatches?: { id: string; name: string }[];
+  activeBatch?: { course?: { title: string } | null } | null;
   attendanceRevision?: string;
   classAttendance?: ClassAttendance[];
   metrics: AttendanceSummary & {
@@ -305,7 +307,8 @@ const [feedbackError, setFeedbackError] =
 
 
   const courseId = (user?.enrolledCourse as { _id?: string } | undefined)?._id;
-  const courseTitle = (user?.enrolledCourse as { title?: string } | undefined)?.title || 'Your programme';
+  const courseTitle = portalSummary?.activeBatch?.course?.title ||
+    (user?.enrolledCourse as { title?: string } | undefined)?.title || 'Your programme';
 
   useEffect(() => {
     const savedToast = sessionStorage.getItem('placement_toast');
@@ -325,25 +328,33 @@ const [feedbackError, setFeedbackError] =
     return () => clearTimeout(timeout);
   }, [placementToast]);
 
+  const loadSchedule = useCallback(async () => {
+    const { data } = await liveClassApi.getMine();
+    setLiveClasses(data.liveClasses);
+    setScheduleAttendance(data.summary);
+  }, []);
+
   const fetchData = useCallback(async () => {
     if (!courseId) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [lc, lv, as, bs, ms, curr, summary, foundation, materials, projectRes] = await Promise.all([
-        liveClassApi.getMine(),
+      const summaryRequest = studentPortalApi.getSummary().catch(() => ({ data: { summary: null } }));
+      const [summary, lv, as, bs, ms, curr, foundation, materials, projectRes] = await Promise.all([
+        // Read the schedule after the revision so a class start cannot be missed between the two reads.
+        summaryRequest.then(async summary => {
+          await loadSchedule();
+          return summary;
+        }),
         recordedApi.getMine(),
         assignmentApi.getMine(),
         sessionApi.getAll(),
         sessionApi.getMentors(),
         curriculumApi.getMine().catch(() => ({ data: { curriculum: null } })),
-        studentPortalApi.getSummary().catch(() => ({ data: { summary: null } })),
         foundationApi.getAll().catch(() => ({ data: { resources: [] } })),
         studyMaterialApi.getAll().catch(() => ({ data: { materials: [] } })),
         projectApi.getAll().catch(() => ({ data: { projects: [] } })),
         placementDriveApi.getMine().catch(() => ({ data: { profile: null } })),
       ]);
-      setLiveClasses(lc.data.liveClasses);
-      setScheduleAttendance(lc.data.summary);
       recordingsRevision.current = summary.data.summary?.attendanceRevision;
       setLectures(lv.data.lectures);
       setAssignments(as.data.assignments);
@@ -364,7 +375,7 @@ const [feedbackError, setFeedbackError] =
     } catch (err) {
       console.error(err);
     } finally { setLoading(false); }
-  }, [courseId]);
+  }, [courseId, loadSchedule]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
   const attendanceRefresh = useRef<Promise<void>>();
@@ -377,14 +388,12 @@ const [feedbackError, setFeedbackError] =
     const load = async () => {
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const [summary, schedule, recordings] = await Promise.all([
-            studentPortalApi.getSummary(),
-            liveClassApi.getMine(),
+          const summary = await studentPortalApi.getSummary();
+          const [, recordings] = await Promise.all([
+            loadSchedule(),
             includeRecordings ? recordedApi.getMine() : Promise.resolve(null),
           ]);
           setPortalSummary(summary.data.summary);
-          setLiveClasses(schedule.data.liveClasses);
-          setScheduleAttendance(schedule.data.summary);
           if (recordings) {
             recordingsRevision.current = summary.data.summary?.attendanceRevision;
             setLectures(recordings.data.lectures);
@@ -399,7 +408,7 @@ const [feedbackError, setFeedbackError] =
     };
     attendanceRefresh.current = load().finally(() => { attendanceRefresh.current = undefined; });
     return attendanceRefresh.current;
-  }, []);
+  }, [loadSchedule]);
 
   const showingRecordings = view === 'dashboard' && dashTab === 'recorded';
   useAttendanceRefresh(user?.username, portalSummary?.attendanceRevision, () => refreshAttendance(showingRecordings));
@@ -749,7 +758,8 @@ const handleSubmitFeedback = async () => {
   }).slice(0, 5);
   const unverifiedClasses = history.filter(cls => {
     const row = classAttendance(cls);
-    return row?.liveStatus === 'pending' || row?.liveStatus === 'unresolved';
+    return row && !row.creditSource && !row.historicalUnverified &&
+      (row.liveStatus === 'pending' || row.liveStatus === 'unresolved');
   }).slice(0, 5);
 
   const localSubmittedAssignments = assignments.filter(a => !!a.submission).length;
@@ -962,7 +972,7 @@ const localCompletedLectures = lectures.filter(
               <ul>
                 {unverifiedClasses.map(cls => {
                   const row = classAttendance(cls)!;
-                  return <li key={cls._id}>{cls.classNumber} · {cls.topic} · {attendanceLabel(row)}{row.recorded ? ' · Recorded credit' : ''}</li>;
+                  return <li key={cls._id}>{cls.classNumber} · {cls.topic} · {attendanceLabel(row)}</li>;
                 })}
               </ul>
             </section>
@@ -1145,6 +1155,7 @@ const localCompletedLectures = lectures.filter(
           <span className="student-eyebrow">Brit Institute learner cockpit</span>
           <h1>Welcome back, {user?.name || 'learner'}</h1>
           <p>{courseTitle}</p>
+          {portalSummary?.currentBatches && <p>{portalSummary.currentBatches.map(batch => batch.name).join(', ') || 'Not Assigned'}</p>}
           <div className="student-hero-actions">
             <button className="btn btn-primary" onClick={() => { setDashTab('live'); setView('dashboard'); }}>View Schedule</button>
           </div>
@@ -1167,7 +1178,9 @@ const localCompletedLectures = lectures.filter(
         <div className="student-overview-card">
           <span>Overall Attendance</span>
           <strong>{formatAttendancePercentage(overallAttendance)}</strong>
-          <small>{attendance ? `${attendance.coveredClasses} / ${attendance.finishedClasses} completed classes covered` : 'Awaiting attendance data'}</small>
+          <small>{attendance ? `${attendance.coveredClasses} / ${attendance.overallCoverageClasses} completed classes covered` : 'Awaiting attendance data'}</small>
+          {attendance && <small>Pending verification: {attendance.pendingVerificationClasses}</small>}
+          {!!attendance?.historicalUnverifiedClasses && <small>Historical classes excluded from coverage: {attendance.historicalUnverifiedClasses}</small>}
           <small>Live Attendance: {formatAttendancePercentage(attendanceRate)}</small>
           <small>Recorded Attendance: {formatAttendancePercentage(recordedAttendance)} · {attendance?.recordedAttended ?? '—'} classes</small>
         </div>
@@ -1492,7 +1505,9 @@ const renderSessions = () => (
       <div className="student-analytics-grid">
         {[
           { label: 'Overall progress', value: learningProgress, help: 'Combined class, recording, and assignment activity' },
-          { label: 'Overall attendance', value: overallAttendance, help: 'Live or recorded credit per completed class' },
+          { label: 'Overall attendance', value: overallAttendance, help: attendance
+            ? `${attendance.coveredClasses} / ${attendance.overallCoverageClasses} classes covered · ${attendance.pendingVerificationClasses} pending verification`
+            : 'Awaiting attendance data' },
           { label: 'Recording completion', value: recordingCompletion, help: 'Recorded lectures marked complete' },
           { label: 'Assignment completion', value: assignmentCompletion, help: 'Submitted work versus assigned work' },
         ].map(item => (
@@ -1545,7 +1560,7 @@ const renderSessions = () => (
           </p>
           <div className="student-certificate-grid">
             <div><span>Progress</span><strong>{learningProgress}%</strong></div>
-            <div><span>Overall attendance</span><strong>{formatAttendancePercentage(overallAttendance)}</strong></div>
+            <div><span>Certificate attendance</span><strong>{formatAttendancePercentage(attendance?.certificateAttendancePercentage)}</strong></div>
             <div><span>Assignments</span><strong>{submittedAssignments}/{totalAssignments}</strong></div>
           </div>
         </div>

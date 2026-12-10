@@ -1,5 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { adminApi } from '../../api';
+import { adminApi, batchApi } from '../../api';
+import { formatUkDateTime } from '../../utils/ukTime';
+import { useAuth } from '../../context/AuthContext';
+
+interface BatchRef { id: string; name: string | null }
+interface Transfer { from: BatchRef; to: BatchRef; transferredAt: string; actorId: string | null; actorName: string | null }
 
 interface Course {
   _id: string;
@@ -15,6 +20,9 @@ interface User {
   email?: string;
   isActive: boolean;
   enrolledCourse?: Course;
+  currentBatches: BatchRef[];
+  previousBatches: BatchRef[];
+  transfers: Transfer[];
 }
 
 const emptyForm = {
@@ -31,6 +39,7 @@ const isValidPassword = (password: string) =>
   password.length >= 8 && /[A-Z]/.test(password) && /[a-z]/.test(password) && /[0-9]/.test(password);
 
 export default function AdminUsers() {
+  const { user: viewer } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,15 +47,23 @@ export default function AdminUsers() {
   const [editUser, setEditUser] = useState<User | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState('');
+  const [batchFilter, setBatchFilter] = useState('');
+  const [batches, setBatches] = useState<{ _id: string; name: string; isActive: boolean }[]>([]);
+  const [batchStudentId, setBatchStudentId] = useState('');
+  const [sourceBatch, setSourceBatch] = useState('');
+  const [targetBatch, setTargetBatch] = useState('');
+  const [transferring, setTransferring] = useState(false);
+  const [transferError, setTransferError] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const fetchAll = async () => {
     try {
-      const [ur, cr] = await Promise.all([adminApi.getUsers(), adminApi.getCourses()]);
+      const [ur, cr, br] = await Promise.all([adminApi.getUsers(), adminApi.getCourses(), batchApi.getAll()]);
       setUsers(ur.data.users);
       setCourses(cr.data.courses);
+      setBatches(br.data.batches);
     } finally {
       setLoading(false);
     }
@@ -135,9 +152,8 @@ export default function AdminUsers() {
 
   const filteredUsers = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
-    if (!normalizedSearch) return users;
-
-    return users.filter((user) => (
+    return users.filter((user) => (!batchFilter || (batchFilter === 'unassigned'
+      ? !user.currentBatches.length : user.currentBatches.some(batch => batch.id === batchFilter))) && (
       [
         user.name,
         user.username,
@@ -147,7 +163,25 @@ export default function AdminUsers() {
         user._id,
       ].some((value) => value.toLowerCase().includes(normalizedSearch))
     ));
-  }, [search, users]);
+  }, [search, users, batchFilter]);
+
+  const batchStudent = users.find(user => user._id === batchStudentId);
+  const transfer = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!batchStudent || !sourceBatch || !targetBatch || transferring) return;
+    setTransferring(true);
+    setTransferError('');
+    try {
+      await batchApi.transferStudent(sourceBatch, batchStudent._id, targetBatch);
+      await fetchAll();
+      setSourceBatch(targetBatch);
+      setTargetBatch('');
+    } catch {
+      setTransferError('Unable to transfer the student. Refresh the student list and retry.');
+    } finally {
+      setTransferring(false);
+    }
+  };
 
   if (loading) return <div className="loading-center"><div className="spinner" /></div>;
 
@@ -171,6 +205,11 @@ export default function AdminUsers() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+        <label className="form-label" htmlFor="students-batch-filter">Current batch</label>
+        <select id="students-batch-filter" className="form-input" value={batchFilter} onChange={event => setBatchFilter(event.target.value)}>
+          <option value="">All batches</option><option value="unassigned">Not Assigned</option>
+          {batches.filter(batch => batch.isActive).map(batch => <option key={batch._id} value={batch._id}>{batch.name}</option>)}
+        </select>
       </div>
 
       <div className="table-wrapper">
@@ -182,13 +221,15 @@ export default function AdminUsers() {
               <th>Phone</th>
               <th>Email</th>
               <th>Enrolled Course</th>
+              <th>Current Batch</th>
+              <th>Previous Batches</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {filteredUsers.length === 0 ? (
-              <tr><td colSpan={7}><div className="empty-state"><div className="empty-icon">👤</div><p>No students matched that search.</p></div></td></tr>
+              <tr><td colSpan={9}><div className="empty-state"><div className="empty-icon">👤</div><p>No students matched that search.</p></div></td></tr>
             ) : filteredUsers.map((user) => (
               <tr key={user._id}>
                 <td><strong>{user.name}</strong></td>
@@ -196,6 +237,8 @@ export default function AdminUsers() {
                 <td>{user.phone || <span className="text-muted">—</span>}</td>
                 <td>{user.email || <span className="text-muted">—</span>}</td>
                 <td>{user.enrolledCourse ? <span className="badge badge-scheduled">{user.enrolledCourse.title}</span> : <span className="text-muted">—</span>}</td>
+                <td>{user.currentBatches.map(batch => batch.name).join(', ') || 'Not Assigned'}</td>
+                <td>{user.previousBatches.map(batch => batch.name ?? batch.id).join(', ') || '—'}</td>
                 <td>
                   <span className={`badge ${user.isActive ? 'badge-present' : 'badge-absent'}`}>
                     {user.isActive ? '✓ Active' : '✗ Inactive'}
@@ -203,6 +246,12 @@ export default function AdminUsers() {
                 </td>
                 <td>
                   <div className="actions-row">
+                    <button className="btn btn-secondary btn-sm" onClick={() => {
+                      setBatchStudentId(user._id);
+                      setSourceBatch(user.currentBatches[0]?.id ?? '');
+                      setTargetBatch('');
+                      setTransferError('');
+                    }}>Batch history</button>
                     <button className="btn btn-secondary btn-sm" onClick={() => openEdit(user)}>✏️ Edit</button>
                     <button className="btn btn-secondary btn-sm" onClick={() => toggleActive(user)}>
                       {user.isActive ? '🔒 Deactivate' : '🔓 Activate'}
@@ -215,6 +264,35 @@ export default function AdminUsers() {
           </tbody>
         </table>
       </div>
+      {batchStudent && (
+        <section className="card" style={{ padding: 18, marginTop: 18 }} aria-label="Batch history">
+          <div className="page-header">
+            <h2>{batchStudent.name} · Batch history</h2>
+            <button className="btn btn-secondary" onClick={() => setBatchStudentId('')}>Close</button>
+          </div>
+          {batchStudent.transfers.length ? <ul>{batchStudent.transfers.map(item => (
+            <li key={`${item.from.id}-${item.to.id}-${item.transferredAt}`}>
+              {item.from.name ?? item.from.id} → {item.to.name ?? item.to.id} · {formatUkDateTime(item.transferredAt)}
+              {item.actorId && ` · ${item.actorName ?? `Staff ID ${item.actorId}`}`}
+            </li>
+          ))}</ul> : <p>No recorded transfers</p>}
+          {batchStudent.isActive && batchStudent.currentBatches.length > 0 &&
+            (viewer?.role === 'admin' || viewer?.role === 'superadmin') && (
+            <form onSubmit={transfer} className="actions-row">
+              <label>From batch<select className="form-input" value={sourceBatch} onChange={e => setSourceBatch(e.target.value)}>
+                {batchStudent.currentBatches.map(batch => <option key={batch.id} value={batch.id}>{batch.name}</option>)}
+              </select></label>
+              <label>To batch<select className="form-input" required value={targetBatch} onChange={e => setTargetBatch(e.target.value)}>
+                <option value="">Select a batch</option>
+                {batches.filter(batch => batch.isActive && !batchStudent.currentBatches.some(current => current.id === batch._id))
+                  .map(batch => <option key={batch._id} value={batch._id}>{batch.name}</option>)}
+              </select></label>
+              <button className="btn btn-primary" disabled={transferring || !targetBatch}>Transfer student</button>
+            </form>
+          )}
+          {transferError && <p role="alert">{transferError}</p>}
+        </section>
+      )}
 
       {showModal && (
         <div className="modal-overlay">

@@ -88,6 +88,7 @@ interface ClassReport {
     _id: string;
     name: string;
   }[];
+  currentBatches?: { _id: string; name: string }[];
 
   summary: AttendanceSummary & {
     totalClasses: number;
@@ -150,6 +151,7 @@ const statusLabels: Record<string, string> = {
   recorded: 'Recorded',
   live: 'Live',
   unresolved: 'Unresolved',
+  historical_unverified: 'Historical · unverified',
   completed: 'Completed',
   in_progress: 'In Progress',
   not_watched: 'Not Watched',
@@ -468,12 +470,12 @@ export default function StudentClassReport({
     },
     {
       label: 'Pending Verification',
-      value: summary.pendingClasses,
+      value: summary.pendingVerificationClasses,
       color: '#2563eb',
     },
     {
       label: 'Overall Class Coverage',
-      value: `${summary.overallCoveragePercentage}%`,
+      value: `${summary.overallCoveragePercentage}% (${summary.coveredClasses}/${summary.overallCoverageClasses})`,
       color: '#2563eb',
     },
     {
@@ -492,8 +494,8 @@ export default function StudentClassReport({
       color: '#7c3aed',
     },
     {
-      label: 'Unresolved Attendance',
-      value: summary.unresolvedClasses,
+      label: 'Historical Unverified',
+      value: summary.historicalUnverifiedClasses,
       color: '#d97706',
     },
   ];
@@ -514,7 +516,9 @@ export default function StudentClassReport({
     }
 
     if (classFilter === 'cancelled') return cls.cancelled;
-    if (classFilter === 'pending') return cls.completed && cls.live.status === 'pending';
+    if (classFilter === 'pending') return cls.completed && !cls.creditSource && !cls.historicalUnverified &&
+      (cls.live.status === 'pending' || cls.live.status === 'unresolved');
+    if (classFilter === 'historical_unverified') return Boolean(cls.historicalUnverified);
     if (classFilter === 'recorded') return cls.recorded;
     if (classFilter === 'manual') {
       return cls.attendance.isManualOverride;
@@ -549,6 +553,7 @@ export default function StudentClassReport({
       <div className="page-header">
         <div>
           <h3>Student Attendance &amp; Analytics</h3>
+          {report.currentBatches && <p>Current batch: {report.currentBatches.map(batch => batch.name).join(', ') || 'Not Assigned'}</p>}
 
           <p className="page-subtitle">
             {report.student?.name} — @{report.student?.username}
@@ -690,6 +695,7 @@ export default function StudentClassReport({
             <option value="upcoming">Upcoming Classes</option>
             <option value="cancelled">Cancelled</option>
             <option value="pending">Pending Verification</option>
+            <option value="historical_unverified">Historical Unverified</option>
             <option value="recorded">Recorded Attendance</option>
             <option value="present">Present</option>
             <option value="absent">Absent</option>
@@ -756,7 +762,7 @@ export default function StudentClassReport({
 
                   <td>
                     <StatusBadge
-                      status={cls.isUpcoming ? 'upcoming' : cls.live.status}
+                      status={cls.historicalUnverified ? 'historical_unverified' : cls.isUpcoming ? 'upcoming' : cls.live.status}
                     />
 
                     {cls.attendance.isManualOverride && (
@@ -804,7 +810,8 @@ export default function StudentClassReport({
 
                   <td>
                     <StatusBadge
-                      status={cls.creditSource === 'legacy' ? 'completed' : cls.creditSource ?? cls.overallCoverage}
+                      status={cls.historicalUnverified ? 'historical_unverified' :
+                        cls.creditSource === 'legacy' ? 'completed' : cls.creditSource ?? cls.overallCoverage}
                     />
                   </td>
 
