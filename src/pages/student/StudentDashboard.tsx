@@ -25,6 +25,7 @@ import RecordedLecturePlayer from '../../components/RecordedLecturePlayer';
 import ChangePasswordForm from '../../components/ChangePasswordForm';
 import { formatUkDate, formatUkDateTime, formatUkTime, toUkDateInputValue } from '../../utils/ukTime';
 
+
 type MainView =
   | 'dashboard'
   | 'curriculum'
@@ -140,7 +141,8 @@ interface Booking {
 interface MentorSlot {
   dateTime: string;
   label: string;
-  status: 'available' | 'booked' | 'past';
+  status: 'available' | 'booked' | 'past' | 'unavailable';
+  reason?: string;
   bookingId?: string;
 }
 
@@ -234,6 +236,78 @@ const formatShortDate = (value: string) =>
 
 const toDateInputValue = (value?: string | Date) => toUkDateInputValue(value);
 
+// Mentoring dates use UK calendar days, independently of the browser timezone.
+const mentoringDateKey = (date: Date): string => date.toISOString().slice(0, 10);
+
+const isMentoringDate = (value: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  if (!Number.isFinite(date.getTime()) || mentoringDateKey(date) !== value) return false;
+  const day = date.getUTCDay();
+  return value >= toDateInputValue() && day >= 1 && day <= 4;
+};
+
+const getNextMentoringDate = (): string => {
+  const date = new Date(`${toDateInputValue()}T00:00:00Z`);
+  while (!isMentoringDate(mentoringDateKey(date))) date.setUTCDate(date.getUTCDate() + 1);
+  return mentoringDateKey(date);
+};
+
+function MentoringDatePicker({ value, onChange }: {
+  value: string;
+  onChange: (date: string) => void;
+}) {
+  const today = toDateInputValue();
+  const [month, setMonth] = useState((value || today).slice(0, 7));
+  useEffect(() => { if (value) setMonth(value.slice(0, 7)); }, [value]);
+  const first = new Date(`${month}-01T00:00:00Z`);
+  const year = first.getUTCFullYear();
+  const monthIndex = first.getUTCMonth();
+  const offset = (first.getUTCDay() + 6) % 7;
+  const days = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+  const moveMonth = (direction: number) => {
+    setMonth(mentoringDateKey(new Date(Date.UTC(year, monthIndex + direction, 1))).slice(0, 7));
+  };
+  return (
+    <div style={{ border: '1px solid #dbe2ea', borderRadius: 10, padding: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <button type="button" className="btn btn-secondary" aria-label="Previous month"
+          disabled={month <= today.slice(0, 7)} onClick={() => moveMonth(-1)}>‹</button>
+        <strong>{first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</strong>
+        <button type="button" className="btn btn-secondary" aria-label="Next month" onClick={() => moveMonth(1)}>›</button>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5, textAlign: 'center' }}>
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) => (
+          <small key={day} style={{ fontWeight: 600, color: i >= 4 ? '#9ca3af' : 'inherit' }}>{day}</small>
+        ))}
+        {Array.from({ length: offset }, (_, i) => <div key={`empty-${i}`} />)}
+        {Array.from({ length: days }, (_, i) => {
+          const date = mentoringDateKey(new Date(Date.UTC(year, monthIndex, i + 1)));
+          const disabled = !isMentoringDate(date);
+          const selected = date === value && !disabled;
+          return <button key={date} type="button" disabled={disabled} aria-label={date} aria-pressed={selected}
+            onClick={() => onChange(date)} title={disabled ? 'Booking unavailable on this date' : 'Select this date'}
+            style={{ minHeight: 36, padding: 4, borderRadius: 6,
+              border: selected ? '1px solid #174a91' : '1px solid #e2e8f0',
+              background: disabled ? '#f1f5f9' : selected ? '#174a91' : '#fff',
+              color: disabled ? '#a1a1aa' : selected ? '#fff' : '#1e293b',
+              cursor: disabled ? 'not-allowed' : 'pointer', fontWeight: selected ? 700 : 500 }}>
+            {i + 1}
+          </button>;
+        })}
+      </div>
+      <div style={{ marginTop: 10, fontSize: 12, color: '#64748b', lineHeight: 1.6 }}>
+        Monday – Thursday only · 3:00 PM – 9:00 PM (UK time)<br />
+        30-minute sessions · Maximum 2 bookings per mentor per day
+      </div>
+    </div>
+  );
+}
+
+const isSelectableMentorSlot = (slot: MentorSlot, booking: Booking | null): boolean =>
+  new Date(slot.dateTime).getTime() > Date.now() &&
+  (slot.status === 'available' || (slot.status === 'booked' && !!booking && slot.bookingId === booking._id));
+
 const formatTime = (date: Date) => formatUkTime(date);
 
 const clampPercent = (value: number) => Math.max(0, Math.min(100, value));
@@ -276,7 +350,12 @@ export default function StudentDashboard() {
 
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [reschedulingBooking, setReschedulingBooking] = useState<Booking | null>(null);
-  const [bookingForm, setBookingForm] = useState({ mentor: '', topic: '', date: toDateInputValue(), dateTime: '' });
+ const [bookingForm, setBookingForm] = useState({
+  mentor: '',
+  topic: '',
+  date: getNextMentoringDate(),
+  dateTime: ''
+});
   const [mentorSlots, setMentorSlots] = useState<MentorSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [bookingSaving, setBookingSaving] = useState(false);
@@ -420,18 +499,31 @@ const [feedbackError, setFeedbackError] =
 
 
   useEffect(() => {
-    if (!showBookingModal || !bookingForm.mentor || !bookingForm.date) {
+    if (!showBookingModal || !bookingForm.mentor || !isMentoringDate(bookingForm.date)) {
       setMentorSlots([]);
+      setSlotsLoading(false);
       return;
     }
 
     let ignore = false;
     setSlotsLoading(true);
+    setMentorSlots([]);
     setBookingError('');
 
     sessionApi.getAvailability(bookingForm.mentor, bookingForm.date)
       .then((res) => {
-        if (!ignore) setMentorSlots(res.data.slots || []);
+        if (!ignore) {
+          const slots: MentorSlot[] = res.data.slots || [];
+          // Rescheduling replaces an existing booking, rather than consuming a third place.
+          const ownBookingOnDay = reschedulingBooking?.mentor?._id === bookingForm.mentor &&
+            toDateInputValue(reschedulingBooking.dateTime) === bookingForm.date &&
+            slots.some(slot => slot.bookingId === reschedulingBooking._id);
+          setMentorSlots(ownBookingOnDay && res.data.bookedCount === 2
+            ? slots.map(slot => slot.status === 'unavailable' && slot.reason === 'Daily booking limit reached'
+              ? { ...slot, status: 'available' as const, reason: undefined }
+              : slot)
+            : slots);
+        }
       })
       .catch((err: any) => {
         if (!ignore) {
@@ -444,7 +536,7 @@ const [feedbackError, setFeedbackError] =
       });
 
     return () => { ignore = true; };
-  }, [bookingForm.date, bookingForm.mentor, showBookingModal]);
+  }, [bookingForm.date, bookingForm.mentor, showBookingModal, reschedulingBooking]);
 
   const handleJoinMeet = async (cls: LiveClass) => {
     setAttendingId(cls._id);
@@ -462,24 +554,38 @@ const [feedbackError, setFeedbackError] =
     setReschedulingBooking(null);
     setBookingError('');
     setMentorSlots([]);
-    setBookingForm({ mentor: '', topic: '', date: toDateInputValue(), dateTime: '' });
+   setBookingForm({
+  mentor: '',
+  topic: '',
+  date: getNextMentoringDate(),
+  dateTime: ''
+});
   };
 
   const openBookingModal = (booking?: Booking) => {
     setBookingError('');
     setMentorSlots([]);
     setReschedulingBooking(booking || null);
+    const existingDate = booking ? toDateInputValue(booking.dateTime) : '';
+    const validExistingDate = isMentoringDate(existingDate);
+    setSlotsLoading(Boolean(booking?.mentor?._id));
     setBookingForm({
       mentor: booking?.mentor?._id || '',
       topic: booking?.topic || '',
-      date: toDateInputValue(booking?.dateTime),
-      dateTime: booking?.dateTime || '',
+      date: validExistingDate ? existingDate : getNextMentoringDate(),
+      dateTime: validExistingDate && booking && new Date(booking.dateTime).getTime() > Date.now() ? booking.dateTime : '',
     });
     setShowBookingModal(true);
   };
 
   const handleBookingFieldChange = (field: 'mentor' | 'topic' | 'date', value: string) => {
+    if (field === 'date' && !isMentoringDate(value)) return;
+    if (bookingForm[field] === value) return;
     setBookingError('');
+    if (field !== 'topic') {
+      setMentorSlots([]);
+      setSlotsLoading(Boolean(field === 'mentor' ? value : bookingForm.mentor));
+    }
     setBookingForm(prev => ({
       ...prev,
       [field]: value,
@@ -561,7 +667,10 @@ const handleSubmitFeedback = async () => {
 
 
   const handleCreateBooking = async () => {
-    if (!bookingForm.mentor || !bookingForm.topic || !bookingForm.dateTime) {
+    if (bookingSaving || slotsLoading) return;
+    const chosenSlot = mentorSlots.find(slot => slot.dateTime === bookingForm.dateTime);
+    if (!bookingForm.mentor || !bookingForm.topic.trim() || !isMentoringDate(bookingForm.date) ||
+        !chosenSlot || !isSelectableMentorSlot(chosenSlot, reschedulingBooking)) {
       setBookingError('Please choose a mentor, topic, date, and available time slot.');
       return;
     }
@@ -2447,12 +2556,9 @@ const renderSessions = () => (
             </div>
             <div className="form-group">
               <label className="form-label">Preferred Date</label>
-              <input
-                type="date"
-                className="form-input"
-                min={toDateInputValue()}
+              <MentoringDatePicker
                 value={bookingForm.date}
-                onChange={e => handleBookingFieldChange('date', e.target.value)}
+                onChange={date => handleBookingFieldChange('date', date)}
               />
             </div>
             <div className="form-group">
@@ -2474,7 +2580,7 @@ const renderSessions = () => (
                   {mentorSlots.map(slot => {
                     const selected = bookingForm.dateTime === slot.dateTime;
                     const ownSlot = Boolean(reschedulingBooking && slot.bookingId === reschedulingBooking._id);
-                    const unavailable = slot.status !== 'available' && !ownSlot;
+                    const unavailable = !isSelectableMentorSlot(slot, reschedulingBooking);
                     return (
                       <button
                         key={slot.dateTime}
@@ -2482,14 +2588,17 @@ const renderSessions = () => (
                         className={`student-slot-btn ${ownSlot ? 'current' : slot.status}${selected ? ' selected' : ''}`}
                         disabled={unavailable}
                         onClick={() => setBookingForm(prev => ({ ...prev, dateTime: slot.dateTime }))}
-                        title={ownSlot ? 'Your current session slot' : slot.status === 'booked' ? 'This slot is already occupied' : slot.status === 'past' ? 'Past slots cannot be booked' : 'Book this time'}
+                        title={ownSlot && !unavailable ? 'Your current session slot' : slot.reason || (slot.status === 'available' && !unavailable ? 'Book this time' : 'This slot is unavailable')}
                       >
                         <span>{slot.label}</span>
-                        <small>{ownSlot ? 'Current' : slot.status === 'available' ? 'Open' : slot.status === 'booked' ? 'Booked' : 'Past'}</small>
+                        <small>{ownSlot && !unavailable ? 'Current' : slot.status === 'past' || new Date(slot.dateTime).getTime() <= Date.now() ? 'Past' : slot.status === 'available' ? 'Open' : slot.status === 'booked' ? 'Booked' : 'Unavailable'}</small>
                       </button>
                     );
                   })}
                 </div>
+              )}
+              {mentorSlots.some(slot => slot.status === 'unavailable') && (
+                <div className="student-slot-empty">Daily booking limit reached. Please select another day.</div>
               )}
               {selectedSlot && (
                 <div className="student-slot-selection">
@@ -2499,7 +2608,7 @@ const renderSessions = () => (
             </div>
             <div className="modal-actions">
               <button className="btn btn-secondary" onClick={closeBookingModal}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleCreateBooking} disabled={bookingSaving || !bookingForm.dateTime}>
+              <button className="btn btn-primary" onClick={handleCreateBooking} disabled={bookingSaving || slotsLoading || !selectedSlot || !isSelectableMentorSlot(selectedSlot, reschedulingBooking)}>
                 {bookingSaving ? (reschedulingBooking ? 'Rescheduling...' : 'Booking...') : (reschedulingBooking ? 'Confirm Reschedule' : 'Confirm Booking')}
               </button>
             </div>

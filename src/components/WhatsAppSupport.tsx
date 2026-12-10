@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { chatbotAPI } from '../api';
 import './WhatsAppSupport.css';
+import { useFloatingDrag } from './useFloatingDrag';
 
 interface WhatsAppSupportProps {
   studentName?: string;
@@ -50,6 +51,8 @@ const WhatsAppSupport = ({
   studentName,
   username,
 }: WhatsAppSupportProps) => {
+
+  const floatingDrag = useFloatingDrag<HTMLDivElement>();
 
   // Existing chatbot states
 
@@ -953,7 +956,7 @@ const WhatsAppSupport = ({
       {/* ORIGINAL FLOATING WHATSAPP BUTTON */}
       {/* This section is always rendered */}
 
-      <div className="bi-whatsapp-floating">
+      <div className="bi-whatsapp-floating" {...floatingDrag}>
 
         {!isOpen && (
 

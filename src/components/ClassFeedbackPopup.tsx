@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { API_URL } from '../config/api';
 import { useAuth } from '../context/AuthContext';
 import './ClassFeedbackPopup.css';
+import { useFloatingDrag } from './useFloatingDrag';
 
 type Item = {
   _id: string;
@@ -53,6 +54,7 @@ function Rating({ label, value, onChange }: { label: string; value: number; onCh
 }
 
 export default function ClassFeedbackPopup() {
+  const floatingDrag = useFloatingDrag<HTMLElement>();
   const { user } = useAuth();
   const dialog = useRef<HTMLDialogElement>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -108,7 +110,7 @@ export default function ClassFeedbackPopup() {
   if (user?.role !== 'student') return null;
 
   if (!item) return (
-    <aside className="feedback-access-panel">
+    <aside className="feedback-access-panel" {...floatingDrag}>
       <strong>Class &amp; Teacher Feedback</strong>
       <p>{items.length} pending feedback {items.length === 1 ? 'form' : 'forms'}</p>
       <button
