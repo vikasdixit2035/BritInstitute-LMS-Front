@@ -21,7 +21,7 @@ export interface ClassAttendance {
   batchId: string;
   liveStatus: AttendanceStatus;
   recorded: boolean;
-  creditSource: 'live' | 'recorded' | null;
+  creditSource: 'live' | 'recorded' | 'legacy' | null;
   completed: boolean;
   upcoming: boolean;
   cancelled: boolean;

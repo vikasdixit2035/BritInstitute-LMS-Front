@@ -804,7 +804,7 @@ export default function StudentClassReport({
 
                   <td>
                     <StatusBadge
-                      status={cls.creditSource ?? cls.overallCoverage}
+                      status={cls.creditSource === 'legacy' ? 'completed' : cls.creditSource ?? cls.overallCoverage}
                     />
                   </td>
 

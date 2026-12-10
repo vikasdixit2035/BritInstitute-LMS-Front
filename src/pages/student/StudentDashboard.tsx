@@ -874,7 +874,7 @@ const localCompletedLectures = lectures.filter(
           </button>
         ) : (
           <span className={`student-status-chip ${state === 'attended' ? 'success' : 'danger'}`}>
-            {row?.creditSource === 'recorded' ? 'Recorded credit' : statusLabel}
+            {row?.creditSource === 'legacy' ? 'Historical credit' : row?.creditSource === 'recorded' ? 'Recorded credit' : statusLabel}
           </span>
         )}
       </article>
@@ -980,7 +980,7 @@ const localCompletedLectures = lectures.filter(
                         <tr key={cls._id}>
                           <td>{cls.classNumber} · {cls.topic}</td><td>{cls.batchName ?? '—'}</td><td>{formatDateTime(cls.scheduledAt)}</td>
                           <td>{attendanceLabel(row)}</td><td>{row.recorded ? 'Recorded' : '—'}</td>
-                          <td>{row.creditSource === 'live' ? 'Live' : row.creditSource === 'recorded' ? 'Recorded' : '—'}</td>
+                          <td>{row.creditSource === 'live' ? 'Live' : row.creditSource === 'recorded' ? 'Recorded' : row.creditSource === 'legacy' ? 'Historical' : '—'}</td>
                         </tr>
                       );
                     })}
