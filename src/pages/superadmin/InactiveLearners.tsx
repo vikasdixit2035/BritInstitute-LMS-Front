@@ -2,20 +2,24 @@ import { useEffect, useState } from 'react';
 import { superAdminApi } from '../../api';
 import { useAttendanceRefresh } from '../../components/useAttendanceRefresh';
 import { formatAttendancePercentage } from '../../utils/attendance';
-import LearnerReport, { batchNames, date, EmptyState, EngagementBadge, initials, statuses } from './LearnerReport';
+import LearnerReport, { Badge, batchNames, date, EmptyState, EngagementBadge } from './LearnerReport';
 import type { Learner, LearnerDetails } from './LearnerReport';
 import './InactiveLearners.css';
 
 const summaryCards = [
   ['total', 'Total Learners'], ['active', 'Active Learners'], ['inactive', 'Inactive Learners'],
-  ['highly_inactive', 'Highly Inactive'], ['critical', 'Critical Learners'], ['pending_verification', 'Pending Verification'],
 ] as const;
 const columns = [
-  'Student', 'Engagement', 'Current batch', 'Inactive days', 'Live attendance', 'Recorded attendance', 'Overall attendance', 'Phone', 'Previous batches',
-  'Last transfer', 'Last LMS login', 'Last live class', 'Last recording', 'Last attended 1:1', 'Classes missed',
-  'Inactive since', 'Action',
+  'Student Name', 'Student Email', 'Current Batch', 'Live Attendance %', 'Recorded Attendance %',
+  'Overall Attendance %', 'Last Live Class Attended', 'Last Recorded Lecture Watched', 'Inactive Reason',
 ];
-const emptyFilters = { search: '', batch: '', status: '', days: '' };
+const reasonLabels = {
+  no_activity: 'No Activity for 14 Days',
+  low_attendance: 'Attendance Below 40%',
+  both: 'Both',
+};
+type InactiveLearner = Learner & { inactiveReason: keyof typeof reasonLabels };
+const emptyFilters = { search: '', batch: '', reason: '' };
 const number = new Intl.NumberFormat('en-GB');
 
 interface Summary {
@@ -68,36 +72,34 @@ function SummaryDetails({ summary }: { summary: Summary }) {
   );
 }
 
-function LearnerTable({ rows, onSelect }: { rows: Learner[]; onSelect: (row: Learner) => void }) {
+const percent = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+const formatOverall = (value: number | null) => {
+  if (value === null) return '—';
+  // Keep the displayed value below the threshold even when it is less than 0.005 points away.
+  return `${percent.format(value < 40 ? Math.min(value, 39.99) : value)}%`;
+};
+
+function LearnerTable({ rows, onSelect }: { rows: InactiveLearner[]; onSelect: (row: Learner) => void }) {
   return (
-    <div className="learner-table-scroll learner-index-table" role="region" aria-label="Learner results" tabIndex={0}>
+    <div className="learner-table-scroll learner-index-table" role="region" aria-label="Inactive learners" tabIndex={0}>
       <table>
         <thead><tr>{columns.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
         <tbody>{rows.map(row => {
-          const current = batchNames(row.currentBatches) || 'Not Assigned';
-          const previous = batchNames(row.previousBatches);
+          const lowAttendance = row.overallCoveragePercentage !== null && row.overallCoveragePercentage < 40;
           return (
             <tr key={row._id}>
-              <th scope="row">
-                <div className="learner-identity">
-                  <div className="learner-avatar" aria-hidden="true">{initials(row.name)}</div>
-                  <div><strong title={row.name}>{row.name}</strong><span title={row.email}>{row.email || 'Email unavailable'}</span></div>
-                </div>
-              </th>
-              <td><EngagementBadge status={row.status} /></td>
-              <td><span className="learner-batch-name" title={current}>{current}</span></td>
-              <td className="learner-number">{row.inactiveDays ?? '—'}</td>
+              <th scope="row"><button type="button" className="learner-student-link"
+                aria-label={`View detailed report for ${row.name}`} onClick={() => onSelect(row)}>{row.name}</button></th>
+              <td>{row.email || '—'}</td>
+              <td>{batchNames(row.currentBatches) || 'Not Assigned'}</td>
               <td className="learner-number">{formatAttendancePercentage(row.liveAttendancePercentage)}</td>
               <td className="learner-number">{formatAttendancePercentage(row.recordedAttendancePercentage)}</td>
-              <td className="learner-number">{formatAttendancePercentage(row.overallCoveragePercentage)}</td>
-              <td>{row.phone || '—'}</td>
-              <td><span className="learner-batch-name" title={previous || undefined}>{previous || '—'}</span></td>
-              <td>{date(row.lastTransferAt)}</td><td>{date(row.lastLoginAt)}</td><td>{date(row.lastLiveAt)}</td>
-              <td>{date(row.lastRecordingAt)}</td><td>{date(row.lastMentoringAt)}</td>
-              <td className="learner-number">{row.missedClasses ?? '—'}</td><td>{date(row.inactiveSince)}</td>
-              <td><button type="button" className="learner-button learner-button--report" onClick={() => onSelect(row)}>
-                View detailed report <span aria-hidden="true">↗</span>
-              </button></td>
+              <td className={lowAttendance ? 'learner-number learner-attendance-low' : 'learner-number'}>
+                {formatOverall(row.overallCoveragePercentage)}
+              </td>
+              <td>{date(row.lastLiveAt)}</td>
+              <td>{date(row.lastRecordingAt)}</td>
+              <td><Badge tone="amber">{reasonLabels[row.inactiveReason]}</Badge></td>
             </tr>
           );
         })}</tbody>
@@ -109,10 +111,11 @@ function LearnerTable({ rows, onSelect }: { rows: Learner[]; onSelect: (row: Lea
 export default function InactiveLearners({ dashboard = false }: { dashboard?: boolean }) {
   const [summary, setSummary] = useState<Summary>();
   const [summaryError, setSummaryError] = useState('');
-  const [rows, setRows] = useState<Learner[]>([]);
+  const [rows, setRows] = useState<InactiveLearner[]>([]);
   const [filters, setFilters] = useState(emptyFilters);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [inactiveTotal, setInactiveTotal] = useState<number>();
   const [loading, setLoading] = useState(!dashboard);
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -140,14 +143,18 @@ export default function InactiveLearners({ dashboard = false }: { dashboard?: bo
     const refresh = () => {
       if (document.visibilityState === 'hidden') return;
       void superAdminApi.getEngagement({ ...filters, page }, controller.signal).then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setError('');
         setRows(data.rows);
         setTotal(data.total);
+        setInactiveTotal(data.inactiveTotal);
+        setPage(Math.min(page, Math.max(1, Math.ceil(data.total / 25))));
       }).catch(() => {
         if (!controller.signal.aborted) setError('Unable to load the engagement report.');
       }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     };
     const timer = window.setTimeout(refresh, 200);
-    const interval = window.setInterval(refresh, 30_000);
+    const interval = window.setInterval(refresh, 60_000);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       window.clearTimeout(timer);
@@ -187,7 +194,7 @@ export default function InactiveLearners({ dashboard = false }: { dashboard?: bo
       const url = URL.createObjectURL(data);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'learner-engagement.csv';
+      link.download = 'inactive-learners.csv';
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch { setExportError('Unable to export the engagement report.'); }
@@ -205,6 +212,7 @@ export default function InactiveLearners({ dashboard = false }: { dashboard?: bo
       ]);
       setRows(updatedReport.data.rows);
       setTotal(updatedReport.data.total);
+      setInactiveTotal(updatedReport.data.inactiveTotal);
       setSummary(updatedSummary.data);
     } catch { setVerifyError('Unable to save verification. Enter an attendance time within the session.'); }
     finally { setVerifying(''); }
@@ -217,7 +225,7 @@ export default function InactiveLearners({ dashboard = false }: { dashboard?: bo
       <header className="learner-hero">
         <div>
           <h1>{dashboard ? 'Learner Engagement' : 'Inactive Learners'}</h1>
-          <p>{dashboard ? 'Attendance and engagement across all batches.' : 'Track engagement, review attendance, and identify learners who may need follow-up.'}</p>
+          <p>{dashboard ? 'Attendance and engagement across all batches.' : inactiveTotal !== undefined && `${number.format(inactiveTotal)} inactive ${inactiveTotal === 1 ? 'learner' : 'learners'}`}</p>
         </div>
         <div className="learner-hero-actions">
           {summary?.evaluatedAt && <span>Last evaluated {date(summary.evaluatedAt)} UK</span>}
@@ -227,11 +235,11 @@ export default function InactiveLearners({ dashboard = false }: { dashboard?: bo
         </div>
       </header>
       {summaryError && <div className="learner-alert" role="alert">{summaryError}</div>}
-      <LearnerSummary summary={summary} loading={!summary && !summaryError} />
-      {summary && <SummaryDetails summary={summary} />}
+      {dashboard && <LearnerSummary summary={summary} loading={!summary && !summaryError} />}
+      {dashboard && summary && <SummaryDetails summary={summary} />}
       {!dashboard && <section className="learner-directory" aria-labelledby="learner-directory-title">
         <header className="learner-directory-header">
-          <div><h2 id="learner-directory-title">Learner directory</h2>
+          <div><h2 id="learner-directory-title">Inactive learner results</h2>
             <p aria-live="polite">{loading ? 'Loading results…' : error ? 'Results unavailable' : `${number.format(total)} ${total === 1 ? 'learner' : 'learners'}`}</p></div>
           {filtered && <button type="button" className="learner-button learner-button--text" onClick={() => updateFilters(emptyFilters)}>Clear filters</button>}
         </header>
@@ -244,13 +252,9 @@ export default function InactiveLearners({ dashboard = false }: { dashboard?: bo
             <option value="">All batches</option>
             {summary?.batches.map(batch => <option key={batch._id} value={batch._id}>{batch.name}</option>)}
           </select></label>
-          <label>Engagement status<select className="learner-input" value={filters.status} onChange={event => updateFilters({ ...filters, status: event.target.value })}>
-            <option value="">All statuses</option>
-            {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select></label>
-          <label>Inactive days<select className="learner-input" value={filters.days} onChange={event => updateFilters({ ...filters, days: event.target.value })}>
-            <option value="">Any duration</option>
-            {[14, 21, 30].map(days => <option key={days} value={days}>{days}+ days inactive</option>)}
+          <label>Inactive reason<select className="learner-input" value={filters.reason} onChange={event => updateFilters({ ...filters, reason: event.target.value })}>
+            <option value="">All reasons</option>
+            {Object.entries(reasonLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select></label>
         </div>
         {exportError && <div className="learner-alert" role="alert">{exportError}</div>}
@@ -267,8 +271,8 @@ export default function InactiveLearners({ dashboard = false }: { dashboard?: bo
             setDetails(undefined); setDetailsError(''); setVerifyError(''); setSelected(row);
           }} />
         ) : (
-          <EmptyState title={filtered ? 'No matching learners' : 'No learner records yet'}
-            message={filtered ? 'Try a different search or clear the current filters.' : 'Learners will appear after their engagement has been evaluated.'}
+          <EmptyState title={filtered ? 'No matching learners' : 'No inactive learners'}
+            message={filtered ? 'Try a different search or clear the current filters.' : 'No learners currently meet either inactivity condition.'}
             action={filtered && <button type="button" className="learner-button" onClick={() => updateFilters(emptyFilters)}>Clear filters</button>} />
         )}
         <footer className="learner-pagination">

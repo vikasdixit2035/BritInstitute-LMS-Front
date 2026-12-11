@@ -23,7 +23,7 @@ export interface Learner {
   lastRecordingAt?: string;
   lastMentoringAt?: string;
   missedClasses: number;
-  overallCoveragePercentage: number;
+  overallCoveragePercentage: number | null;
   liveAttendancePercentage?: number;
   recordedAttendancePercentage?: number;
   inactiveSince?: string;
