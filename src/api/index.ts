@@ -70,6 +70,12 @@ export const superAdminApi = {
   deleteTeacher: (id: string) =>
     api.delete(`/superadmin/teachers/${id}`),
 
+  getAttendanceReconciliation: (params: { page: number; batch: string }, signal?: AbortSignal) =>
+    api.get('/superadmin/attendance-reconciliation', { params, signal }),
+  getAttendanceCases: (classId: string, signal?: AbortSignal) =>
+    api.get(`/superadmin/attendance-reconciliation/${classId}`, { signal }),
+  reconcileAttendance: (classId: string, decisions: { studentId: string; status: string; reason: string; evidence: string }[]) =>
+    api.post(`/superadmin/attendance-reconciliation/${classId}`, { decisions }),
   getZoomAttendanceReview: (classId: string) => api.get(`/superadmin/live-classes/${classId}/attendance-review`),
   retryZoomAttendance: (classId: string) => api.post(`/superadmin/live-classes/${classId}/attendance-retry`),
   verifyZoomIdentity: (classId: string, data: { studentId: string; zoomName: string; zoomEmail?: string }) =>

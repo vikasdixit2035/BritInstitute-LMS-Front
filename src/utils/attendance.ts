@@ -33,11 +33,11 @@ export interface ClassAttendance {
 }
 
 export const attendanceLabel = (row: Pick<ClassAttendance, 'liveStatus' | 'upcoming' | 'historicalUnverified'>): string => {
-  if (row.historicalUnverified) return 'Historical · verification pending';
+  if (row.historicalUnverified) return 'Under review';
   if (row.upcoming) return 'Upcoming';
   return {
-    present: 'Present', absent: 'Absent', pending: 'Attendance Verification Pending',
-    unresolved: 'Attendance Verification Pending', cancelled: 'Cancelled',
+    present: 'Present', absent: 'Absent', pending: 'Verifying attendance',
+    unresolved: 'Under review', cancelled: 'Cancelled',
   }[row.liveStatus];
 };
 
@@ -46,3 +46,15 @@ export const formatAttendancePercentage = (value: number | null | undefined) =>
 
 export const attendanceChanged = (shown: string | undefined, latest: unknown): boolean =>
   typeof latest === 'string' && latest.length > 0 && latest !== shown;
+
+
+export const classLabel = (number: string | number | undefined) => {
+  const value = String(number ?? '').trim().replace(/^(?:class\s+)+/i, '');
+  return value ? `Class ${value}` : 'Class';
+};
+
+export const coverageLabel = (row: ClassAttendance) => {
+  if (row.creditSource) return 'Completed';
+  if (row.liveStatus === 'absent') return 'Not Completed';
+  return attendanceLabel(row);
+};

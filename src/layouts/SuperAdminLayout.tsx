@@ -15,6 +15,7 @@ const navItems = [
     path: '/superadmin/class-feedback',
   },
   { label: 'Student Attendance', path: '/admin/activity' },
+  { label: 'Attendance Reconciliation', path: '/superadmin/attendance-reconciliation' },
   { label: 'Operations', path: '/admin' },
 ];
 

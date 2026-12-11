@@ -8,6 +8,7 @@ interface Review {
   zoomAttendanceReview?: Array<{ name: string; reason: string }>;
   zoomAttendanceLearnerReview?: Array<{ student: string; reason: string }>;
   zoomAttendancePolicyAttempts?: number;
+  zoomAttendanceFinalizedAt?: string;
 }
 
 export default function ZoomAttendanceReview({ classId, studentId }: { classId: string; studentId: string }) {
@@ -51,7 +52,7 @@ export default function ZoomAttendanceReview({ classId, studentId }: { classId: 
       </button>
       {review && (
         <>
-          <p>Zoom sync {review.zoomAttendanceSyncStatus ?? 'unknown'}</p>
+          <p>{review.zoomAttendanceFinalizedAt ? 'Automatic reconciliation finished' : 'Automatic reconciliation in progress'}</p>
           {review.zoomAttendanceFailure && <p>{review.zoomAttendanceFailure.replace(/_/g, ' ')}</p>}
           {review.zoomAttendanceLearnerReview?.filter(row => row.student === studentId).map(row =>
             <p key={row.student}>Learner evidence: {row.reason.replace(/_/g, ' ')}</p>)}
@@ -71,10 +72,10 @@ export default function ZoomAttendanceReview({ classId, studentId }: { classId: 
             <input className="form-control" value={zoomName} maxLength={120} onChange={event => setZoomName(event.target.value)} />
           </label>
           <label className="form-label">
-            Verified Zoom email (optional)
+            Verified Zoom account email
             <input className="form-control" type="email" value={zoomEmail} maxLength={254} onChange={event => setZoomEmail(event.target.value)} />
           </label>
-          <button type="button" className="btn btn-secondary btn-sm" disabled={busy || !zoomName.trim()} onClick={() => void run(saveIdentity)}>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={busy || !zoomName.trim() || !zoomEmail.trim()} onClick={() => void run(saveIdentity)}>
             Verify identity
           </button>
           <button type="button" className="btn btn-secondary btn-sm" disabled={busy || review.zoomAttendanceSyncStatus === 'completed'} onClick={() => void run(retry)}>

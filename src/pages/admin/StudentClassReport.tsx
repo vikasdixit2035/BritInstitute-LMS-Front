@@ -1,5 +1,6 @@
 import { formatCoveragePercentage } from '../../utils/recordingHeartbeat';
 import { useAttendanceRefresh } from '../../components/useAttendanceRefresh';
+import { classLabel } from '../../utils/attendance';
 import type { AttendanceSummary, AttendanceStatus, ClassAttendance } from '../../utils/attendance';
 import ZoomAttendanceReview from './ZoomAttendanceReview';
 
@@ -145,18 +146,18 @@ const formatDate = (value: string | null): string =>
 const statusLabels: Record<string, string> = {
   present: 'Present',
   absent: 'Absent',
-  pending: 'Attendance Verification Pending',
+  pending: 'Verifying attendance',
   upcoming: 'Upcoming',
   cancelled: 'Cancelled',
   recorded: 'Recorded',
   live: 'Live',
-  unresolved: 'Attendance Verification Pending',
-  historical_unverified: 'Historical · verification pending',
+  unresolved: 'Under review',
+  historical_unverified: 'Under review',
   completed: 'Completed',
   in_progress: 'In Progress',
   not_watched: 'Not Watched',
   not_available: 'Not Available',
-  incomplete: 'Incomplete',
+  incomplete: 'Not Completed',
 };
 
 const getStatusStyle = (
@@ -362,7 +363,7 @@ export default function StudentClassReport({
       );
 
       setSuccess(
-        `Class ${editingClass.classNumber} attendance updated successfully.`
+        `${classLabel(editingClass.classNumber)} attendance updated successfully.`
       );
 
       setEditingClass(null);
@@ -469,7 +470,7 @@ export default function StudentClassReport({
       color: '#16a34a',
     },
     {
-      label: 'Pending Verification',
+      label: 'Awaiting Evidence',
       value: summary.pendingVerificationClasses,
       color: '#2563eb',
     },
@@ -742,7 +743,7 @@ export default function StudentClassReport({
                 <tr key={cls.classId}>
                   <td>
                     <strong>
-                      Class {cls.classNumber}
+                      {classLabel(cls.classNumber)}
                     </strong>
 
                     <div>{cls.topic}</div>
@@ -786,20 +787,17 @@ export default function StudentClassReport({
                       </div>
                     )}
 
-                    {isSuperAdmin && cls.completed && (cls.live.status === 'unresolved' || cls.live.status === 'pending') && (
-                      <div className="text-muted">
-                        Zoom: {cls.attendance.zoomSyncStatus}
-                      </div>
-                    )}
+
                   </td>
 
                   <td>
                     <StatusBadge
                       status={
-                        (cls.recorded ? 'recorded' : cls.recording?.viewingStatus) ||
+                        cls.recording?.viewingStatus ||
                         'not_available'
                       }
                     />
+                    {cls.recorded && <div className="text-muted">Attendance credit earned</div>}
                   </td>
 
                   <td>
@@ -811,7 +809,7 @@ export default function StudentClassReport({
                   <td>
                     <StatusBadge
                       status={cls.historicalUnverified ? 'historical_unverified' :
-                        cls.creditSource === 'legacy' ? 'completed' : cls.creditSource ?? cls.overallCoverage}
+                        cls.creditSource ? 'completed' : cls.live.status === 'unresolved' ? 'unresolved' : cls.overallCoverage}
                     />
                   </td>
 
@@ -965,7 +963,7 @@ export default function StudentClassReport({
               }}
             >
               <strong>
-                Class {editingClass.classNumber}
+                {classLabel(editingClass.classNumber)}
               </strong>
 
               <div>{editingClass.topic}</div>

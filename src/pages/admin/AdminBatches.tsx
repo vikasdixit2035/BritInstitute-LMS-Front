@@ -1,6 +1,6 @@
 import { formatCoveragePercentage } from '../../utils/recordingHeartbeat';
 import { useAttendanceRefresh } from '../../components/useAttendanceRefresh';
-import { attendanceLabel } from '../../utils/attendance';
+import { attendanceLabel, coverageLabel } from '../../utils/attendance';
 import type { AttendanceSummary, ClassAttendance } from '../../utils/attendance';
 import React, { useEffect, useState, useCallback } from 'react';
 import { batchApi, adminApi } from '../../api';
@@ -603,7 +603,7 @@ export default function AdminBatches() {
                     {' '}Recorded {report.summary.recordedAttendancePercentage}%
                   </p>
                   <p className="text-muted">
-                    Pending verification: {report.summary.pendingVerificationClasses}
+                    Awaiting evidence: {report.summary.pendingVerificationClasses}
                     {!!report.summary.historicalUnverifiedClasses && ` · Historical classes excluded from coverage: ${report.summary.historicalUnverifiedClasses}`}
                   </p>
                   {report.classes.length === 0 ? (
@@ -611,13 +611,13 @@ export default function AdminBatches() {
                   ) : (
                     <div className="table-wrapper" style={{ maxHeight: '260px', overflowY: 'auto' }}>
                       <table>
-                        <thead><tr><th>Class</th><th>Date</th><th>Live</th><th>Recording</th><th>Credit</th></tr></thead>
+                        <thead><tr><th>Class</th><th>Date</th><th>Live</th><th>Recording Credit</th><th>Overall Coverage</th></tr></thead>
                         <tbody>
                           {report.classes.map(row => (
                             <tr key={row.classId}>
                               <td>{row.classNumber} · {row.topic}</td><td>{fmt(row.scheduledAt)}</td>
-                              <td>{attendanceLabel(row)}</td><td>{row.recorded ? 'Recorded' : '—'}</td>
-                              <td>{row.creditSource === 'live' ? 'Live' : row.creditSource === 'recorded' ? 'Recorded' : row.creditSource === 'legacy' ? 'Historical' : '—'}</td>
+                              <td>{attendanceLabel(row)}</td><td>{row.recorded ? 'Completed' : row.completed ? 'Not Completed' : '—'}</td>
+                              <td>{coverageLabel(row)}</td>
                             </tr>
                           ))}
                         </tbody>

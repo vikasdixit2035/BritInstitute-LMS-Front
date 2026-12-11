@@ -3,7 +3,7 @@ import { downloadResume } from '../../utils/downloadResume';
 import { formatCoveragePercentage, formatRecordingTime } from '../../utils/recordingHeartbeat';
 import type { RecordingCoverage } from '../../utils/recordingHeartbeat';
 import { useAttendanceRefresh } from '../../components/useAttendanceRefresh';
-import { attendanceLabel, formatAttendancePercentage } from '../../utils/attendance';
+import { attendanceLabel, coverageLabel, formatAttendancePercentage } from '../../utils/attendance';
 import type { AttendanceSummary, ClassAttendance } from '../../utils/attendance';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -1092,15 +1092,15 @@ const localCompletedLectures = lectures.filter(
               <summary>Class attendance history ({history.length})</summary>
               <div className="table-wrapper">
                 <table>
-                  <thead><tr><th>Class</th><th>Batch</th><th>Date</th><th>Live</th><th>Recording</th><th>Credit</th></tr></thead>
+                  <thead><tr><th>Class</th><th>Batch</th><th>Date</th><th>Live</th><th>Recording Credit</th><th>Overall Coverage</th></tr></thead>
                   <tbody>
                     {history.map(cls => {
                       const row = classAttendance(cls)!;
                       return (
                         <tr key={cls._id}>
                           <td>{cls.classNumber} · {cls.topic}</td><td>{cls.batchName ?? '—'}</td><td>{formatDateTime(cls.scheduledAt)}</td>
-                          <td>{attendanceLabel(row)}</td><td>{row.recorded ? 'Recorded' : '—'}</td>
-                          <td>{row.creditSource === 'live' ? 'Live' : row.creditSource === 'recorded' ? 'Recorded' : row.creditSource === 'legacy' ? 'Historical' : '—'}</td>
+                          <td>{attendanceLabel(row)}</td><td>{row.recorded ? 'Completed' : row.completed ? 'Not Completed' : '—'}</td>
+                          <td>{coverageLabel(row)}</td>
                         </tr>
                       );
                     })}
@@ -1291,7 +1291,7 @@ const localCompletedLectures = lectures.filter(
           <span>Overall Attendance</span>
           <strong>{formatAttendancePercentage(overallAttendance)}</strong>
           <small>{attendance ? `${attendance.coveredClasses} / ${attendance.overallCoverageClasses} completed classes covered` : 'Awaiting attendance data'}</small>
-          {attendance && <small>Pending verification: {attendance.pendingVerificationClasses}</small>}
+          {attendance && <small>Awaiting evidence: {attendance.pendingVerificationClasses}</small>}
           {!!attendance?.historicalUnverifiedClasses && <small>Historical classes excluded from coverage: {attendance.historicalUnverifiedClasses}</small>}
           <small>Live Attendance: {formatAttendancePercentage(attendanceRate)}</small>
           <small>Recorded Attendance: {formatAttendancePercentage(recordedAttendance)} · {attendance?.recordedAttended ?? '—'} classes</small>
@@ -1618,7 +1618,7 @@ const renderSessions = () => (
         {[
           { label: 'Overall progress', value: learningProgress, help: 'Combined class, recording, and assignment activity' },
           { label: 'Overall attendance', value: overallAttendance, help: attendance
-            ? `${attendance.coveredClasses} / ${attendance.overallCoverageClasses} classes covered · ${attendance.pendingVerificationClasses} pending verification`
+            ? `${attendance.coveredClasses} / ${attendance.overallCoverageClasses} classes covered · ${attendance.pendingVerificationClasses} awaiting evidence`
             : 'Awaiting attendance data' },
           { label: 'Recording completion', value: recordingCompletion, help: 'Recorded lectures marked complete' },
           { label: 'Assignment completion', value: assignmentCompletion, help: 'Submitted work versus assigned work' },
