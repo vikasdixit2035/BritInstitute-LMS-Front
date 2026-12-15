@@ -1,0 +1,134 @@
+.brit-quick-actions {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 24px;
+  min-width: 0;
+}
+
+.brit-quick-actions .brit-quick-header {
+  margin-bottom: 22px;
+}
+
+.brit-quick-actions .brit-quick-header > span {
+  color: #806715;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.brit-quick-actions .brit-quick-header h2 {
+  color: #0B1F3A;
+  font-size: 25px;
+  font-weight: 750;
+  margin: 8px 0;
+}
+
+.brit-quick-actions .brit-quick-header p {
+  color: #64748B;
+  font-size: 13px;
+}
+
+.brit-quick-actions .brit-quick-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.brit-quick-actions .brit-quick-card {
+  display: block;
+  background: #F5F7FA;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 18px;
+  text-decoration: none;
+  min-width: 0;
+
+  transition:
+    transform .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease,
+    background .2s ease;
+}
+
+.brit-quick-actions .brit-quick-card:hover {
+  background: #FFFFFF;
+  border-color: #D4AF37;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px
+    rgba(11, 31, 58, .08);
+}
+
+.brit-quick-actions .brit-quick-card:focus-visible {
+  outline: 2px solid #163B65;
+  outline-offset: 3px;
+}
+
+.brit-quick-actions .brit-quick-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+
+.brit-quick-actions .brit-quick-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: #0B1F3A;
+  color: #D4AF37;
+  font-weight: 800;
+  font-size: 15px;
+  border-radius: 9px;
+}
+
+.brit-quick-actions .brit-quick-arrow {
+  color: #163B65;
+  font-size: 21px;
+}
+
+.brit-quick-actions .brit-quick-card h3 {
+  color: #0B1F3A;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 7px;
+  overflow-wrap: anywhere;
+}
+
+.brit-quick-actions .brit-quick-card p {
+  color: #64748B;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .brit-quick-actions {
+    padding: 16px;
+  }
+
+  .brit-quick-actions .brit-quick-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .brit-quick-actions .brit-quick-card {
+    padding: 12px;
+  }
+
+  .brit-quick-actions .brit-quick-card h3 {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brit-quick-actions .brit-quick-card {
+    transition: none;
+  }
+
+  .brit-quick-actions .brit-quick-card:hover {
+    transform: none;
+  }
+}

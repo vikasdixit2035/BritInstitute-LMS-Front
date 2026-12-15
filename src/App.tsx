@@ -24,6 +24,9 @@ import SuperAdminLayout from './layouts/SuperAdminLayout';
 import ClassFeedbackPopup from './components/ClassFeedbackPopup';
 
 const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard'));
+const AILearningAssistant = lazy(() => import('./pages/student/AILearningAssistant'));
+const Notifications = lazy(() => import('./components/operations/Notifications'));
+const AdminAILearningCentre = lazy(() => import('./pages/superadmin/AdminAILearningCentre'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
 const AdminCourses = lazy(() => import('./pages/admin/AdminCourses'));
@@ -39,6 +42,7 @@ const AdminCurriculum = lazy(() => import('./pages/admin/AdminCurriculum'));
 const AttendanceReconciliation = lazy(() => import('./pages/superadmin/AttendanceReconciliation'));
 const AdminActivity = lazy(() => import('./pages/admin/AdminActivity'));
 const AdminPlacementDrive = lazy(() => import('./pages/admin/AdminPlacementDrive'));
+const AdminStudentSuccess = lazy(() => import('./pages/superadmin/AdminStudentSuccess'));
 const SuperAdminTeachers = lazy(() => import('./pages/superadmin/SuperAdminTeachers'));
 const InactiveLearners = lazy(() => import('./pages/superadmin/InactiveLearners'));
 const AdminClassFeedback = lazy(() => import('./pages/admin/AdminClassFeedback'));
@@ -152,6 +156,18 @@ function StudentShell() {
 function AppRoutes() {
   return (
     <Routes>
+      <Route path="/superadmin/notifications" element={
+        <ProtectedRoute roles={['superadmin']}><SuperAdminLayout><Notifications /></SuperAdminLayout></ProtectedRoute>
+      } />
+      <Route path="/admin/notifications" element={
+        <ProtectedRoute roles={['admin', 'superadmin']}><AdminShell><Notifications /></AdminShell></ProtectedRoute>
+      } />
+      <Route path="/dashboard/ai-tutor" element={
+        <ProtectedRoute roles={['student']}><AILearningAssistant /></ProtectedRoute>
+      } />
+      <Route path="/superadmin/ai" element={
+        <ProtectedRoute roles={['superadmin']}><SuperAdminLayout><AdminAILearningCentre /></SuperAdminLayout></ProtectedRoute>
+      } />
 
       {/* Login */}
       <Route
@@ -491,6 +507,18 @@ function AppRoutes() {
           <ProtectedRoute roles={['superadmin']}>
             <SuperAdminLayout>
               <AdminClassFeedback />
+            </SuperAdminLayout>
+          </ProtectedRoute>
+        }
+      />
+
+
+      <Route
+        path="/superadmin/student-success"
+        element={
+          <ProtectedRoute roles={['superadmin']}>
+            <SuperAdminLayout>
+              <AdminStudentSuccess />
             </SuperAdminLayout>
           </ProtectedRoute>
         }

@@ -1,4 +1,6 @@
+import './StudentHub.css';
 import { getClassJoinError, joinClass } from '../../utils/joinClass';
+import LearningFocus from '../../components/operations/LearningFocus';
 import { downloadResume } from '../../utils/downloadResume';
 import { formatCoveragePercentage, formatRecordingTime } from '../../utils/recordingHeartbeat';
 import type { RecordingCoverage } from '../../utils/recordingHeartbeat';
@@ -1261,30 +1263,33 @@ const localCompletedLectures = lectures.filter(
   );
 
   const renderDashboard = () => (
-    <>
+    <div className="student-hub">
       <section className="student-hero-panel">
         <div className="student-hero-copy">
-          <span className="student-eyebrow">Brit Institute learner cockpit</span>
+          <span className="student-eyebrow">Brit Institute · My learning</span>
           <h1>Welcome back, {user?.name || 'learner'}</h1>
           <p>{courseTitle}</p>
-          {portalSummary?.currentBatches && <p>{portalSummary.currentBatches.map(batch => batch.name).join(', ') || 'Not Assigned'}</p>}
+          <p>Batch · {portalSummary?.currentBatches?.map(batch => batch.name).join(', ') || 'Unavailable'}</p>
           <div className="student-hero-actions">
-            <button className="btn btn-primary" onClick={() => { setDashTab('live'); setView('dashboard'); }}>View Schedule</button>
+            <button className="btn btn-primary" onClick={() => { setDashTab('live'); setView('dashboard'); document.getElementById('class-work')?.scrollIntoView(); }}>View Schedule</button>
+            <button className="hub-ai" onClick={() => navigate('/dashboard/ai-tutor')}>Ask Brit AI Tutor ↗</button>
           </div>
         </div>
         <div className="student-readiness-card">
           <div
             className="student-readiness-ring"
-            style={{ background: `conic-gradient(#2457d3 ${learningProgress}%, #e7eef8 0)` }}
+            style={{ background: `conic-gradient(#d4af37 ${learningProgress}%, #e7eef8 0)` }}
           >
-            <div>{learningProgress}%</div>
+            <div>{metrics || liveClasses.length || lectures.length || assignments.length ? learningProgress+'%' : '—'}</div>
           </div>
-          <span>Career readiness</span>
+          <span>Course progress</span>
           <small>Based on classes, recordings, and submissions</small>
         </div>
       </section>
 
       {portalError && <div className="alert alert-error">{portalError}</div>}
+      <LearningFocus bookings={bookings} pending={pendingAssignments} materials={studyMaterials.length}
+        open={setView} assignments={() => { setDashTab('assignments'); document.getElementById('class-work')?.scrollIntoView(); }} />
 
       <div className="student-overview-grid">
         <div className="student-overview-card">
@@ -1314,7 +1319,7 @@ const localCompletedLectures = lectures.filter(
       </div>
 
       <div className="student-dashboard-grid">
-        <section className="student-learning-panel">
+        <section id="class-work" className="student-learning-panel">
           <div className="tabs student-tabs">
             {[
               { key: 'live', label: 'Live Classes' },
@@ -1382,7 +1387,7 @@ const localCompletedLectures = lectures.filter(
           </section>
         </aside>
       </div>
-    </>
+    </div>
   );
 
   const renderCurriculum = () => (
@@ -2225,6 +2230,10 @@ const renderSessions = () => (
               <span>{item.label}</span>
             </button>
           ))}
+          <button className="student-nav-item" onClick={() => navigate('/dashboard/ai-tutor')}>
+            <span className="student-nav-code">AI</span>
+            <span>Brit AI Tutor</span>
+          </button>
         </nav>
 
         <div className="student-account-card">

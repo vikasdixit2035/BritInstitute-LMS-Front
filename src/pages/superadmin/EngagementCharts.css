@@ -1,0 +1,171 @@
+.brit-engagement-analytics {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  min-width: 0;
+}
+
+.brit-engagement-analytics .brit-chart-panel {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-top: 3px solid #D4AF37;
+  border-radius: 12px;
+  padding: 24px;
+  min-width: 0;
+  box-shadow: 0 4px 16px
+    rgba(11, 31, 58, .05);
+}
+
+.brit-engagement-analytics header > span {
+  color: #806715;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+
+.brit-engagement-analytics header h2 {
+  color: #0B1F3A;
+  font-size: 21px;
+  margin-top: 8px;
+}
+
+.brit-engagement-analytics header p {
+  color: #64748B;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.brit-engagement-donut {
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: 26px auto;
+}
+
+.brit-donut-centre {
+  width: 146px;
+  height: 146px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.brit-donut-centre strong {
+  color: #0B1F3A;
+  font-size: 36px;
+  font-weight: 750;
+}
+
+.brit-donut-centre span {
+  color: #64748B;
+  font-size: 12px;
+}
+
+.brit-engagement-legend {
+  display: grid;
+  gap: 11px;
+}
+
+.brit-legend-row {
+  display: grid;
+  grid-template-columns:
+    10px minmax(0, 1fr) auto 54px;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: #536881;
+}
+
+.brit-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.brit-legend-row strong {
+  color: #0B1F3A;
+}
+
+.brit-legend-row small {
+  text-align: right;
+  color: #64748B;
+  font-variant-numeric: tabular-nums;
+}
+
+.brit-batch-chart {
+  display: grid;
+  gap: 22px;
+  margin-top: 30px;
+  max-height: 330px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.brit-batch-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: #163B65;
+  font-size: 13px;
+  margin-bottom: 9px;
+}
+
+.brit-batch-label span {
+  overflow-wrap: anywhere;
+}
+
+.brit-batch-label strong {
+  color: #0B1F3A;
+}
+
+.brit-batch-track {
+  height: 12px;
+  background: #EDF1F6;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.brit-batch-fill {
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg, #163B65, #D4AF37
+  );
+  transition: width .35s ease;
+}
+
+.brit-chart-note {
+  background: #F5F7FA;
+  color: #536881;
+  border-left: 3px solid #D4AF37;
+  padding: 13px;
+  margin-top: 24px;
+  font-size: 12px;
+  line-height: 1.6;
+  border-radius: 6px;
+}
+
+@media (max-width: 1150px) {
+  .brit-engagement-analytics {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .brit-engagement-analytics .brit-chart-panel {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brit-batch-fill {
+    transition: none;
+  }
+}

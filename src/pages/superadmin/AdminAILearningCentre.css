@@ -1,0 +1,190 @@
+.brit-ai-admin {
+  max-width: 1200px;
+  margin: auto;
+  color: #0b1f3a;
+  overflow-wrap: anywhere;
+  font: 15px/1.6 system-ui;
+}
+.brit-ai-admin fieldset {
+  margin: 24px 0;
+  padding: 18px;
+  background: white;
+  border: 1px solid #d7dfeb;
+  border-radius: 16px;
+  min-width: 0;
+}
+.brit-ai-admin legend {
+  background: #0b1f3a;
+  color: #f3e5ba;
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-weight: bold;
+}
+.brit-ai-admin .ba-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.brit-ai-admin .ba-grid > * {
+  background: #f5f7fa;
+  padding: 12px;
+  min-width: 0;
+  border-radius: 10px;
+  max-height: 300px;
+  overflow: auto;
+}
+.brit-ai-admin :is(input, select, button) {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 5px 2px;
+  padding: 9px;
+  border: 1px solid #d7dfeb;
+  border-radius: 8px;
+}
+.brit-ai-admin .ba-grid :is(select, input) {
+  width: 100%;
+}
+.brit-ai-admin select[multiple] {
+  height: 165px;
+}
+.brit-ai-admin button {
+  background: #163b65;
+  color: white;
+  cursor: pointer;
+}
+.brit-ai-admin button:hover {
+  background: #f3e5ba;
+  color: #0b1f3a;
+}
+.brit-ai-admin pre {
+  white-space: pre-wrap;
+}
+@media (max-width: 760px) {
+  .brit-superadmin-shell:has(.brit-ai-admin) {
+    flex-direction: column;
+  }
+  .brit-superadmin-shell:has(.brit-ai-admin) > aside {
+    width: 100% !important;
+    position: static !important;
+    height: auto !important;
+  }
+  .brit-superadmin-shell:has(.brit-ai-admin) > main {
+    padding: 12px !important;
+  }
+}
+.brit-ai-admin nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  background: #0b1f3a;
+  padding: 10px;
+  border-radius: 16px;
+}
+.brit-ai-admin button[aria-pressed='true'] {
+  background: #d4af37;
+  color: #0b1f3a;
+}
+.brit-ai-admin .ba-grid input[type='checkbox'] {
+  width: auto;
+}
+.brit-ai-admin .ba-grid > div:has(.ba-options) {
+  max-height: none;
+}
+.brit-ai-admin .ba-options {
+  max-height: 240px;
+  overflow: auto;
+}
+.brit-ai-admin .ba-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 10px;
+  margin: 1rem 0;
+}
+.brit-ai-admin :is(.ba-options, .ba-modes) label,
+.brit-ai-admin .ba-doc {
+  display: block;
+  padding: 12px;
+  border: 1px solid #dae2ec;
+  border-radius: 10px;
+  background: white;
+  margin-top: 6px;
+}
+.brit-ai-admin label:has(input:checked) {
+  background: #f3e5ba;
+}
+.brit-ai-admin .ba-blocked :is(button, label:has(input:checked)) {
+  background: #852737;
+  color: white;
+}
+.brit-ai-admin input[role='switch'] {
+  appearance: none;
+  vertical-align: middle;
+  width: 46px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 10px, white 7px, transparent 8px), #687484;
+}
+.brit-ai-admin input[role='switch']:checked {
+  background: radial-gradient(circle at 34px, #d4af37 7px, transparent 8px), #163b65;
+}
+.brit-ai-admin table {
+  display: block;
+  overflow: auto;
+  text-align: left;
+}
+.brit-ai-admin :is(td, th) {
+  padding: 10px;
+  min-width: 110px;
+  border-bottom: 1px solid #dae2ec;
+}
+.brit-ai-admin meter {
+  width: 100%;
+}
+.brit-ai-admin button:disabled {
+  opacity: 0.55;
+}
+.brit-ai-admin .ba-metrics > div {
+  border-left: 3px solid #d4af37;
+}
+.brit-ai-admin .ba-metrics h2 {
+  margin: 6px 0;
+  color: #163b65;
+}
+.brit-ai-admin .ba-summary {
+  margin-bottom: 14px;
+}
+.brit-ai-admin .ba-summary th {
+  background: #f3e5ba;
+}
+.brit-ai-admin p {
+  margin-block: 10px;
+}
+.brit-ai-admin form {
+  background: #f5f7fa;
+  border-radius: 12px;
+  padding: 14px;
+  margin-block: 12px;
+}
+.brit-ai-admin form :is(input, select) {
+  max-width: calc(100% - 4px);
+}
+.brit-ai-admin summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #163b65;
+}
+@media (max-width: 760px) {
+  .brit-superadmin-shell:has(.brit-ai-admin) > aside {
+    max-height: 180px;
+    overflow: auto;
+    min-height: 0 !important;
+  }
+  .brit-ai-admin .ba-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .brit-ai-admin .ba-metrics > div {
+    font-size: 13px;
+    padding: 8px;
+  }
+}

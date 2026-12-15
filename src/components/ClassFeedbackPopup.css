@@ -208,3 +208,74 @@
 .feedback-access-panel button {
   width: 100%;
 }
+
+/* Scoped enhancements; existing popup CSS and drag positioning stay in place. */
+.class-feedback-dialog.cf-premium {
+  --cf-navy:#0b1f3a; --cf-blue:#163b65; --cf-gold:#d4af37; --cf-bg:#f5f7fb;
+  width:min(720px,calc(100vw - 32px)); max-width:none; max-height:90vh;
+  padding:0; border:1px solid #dce3ed; border-radius:22px; color:var(--cf-navy);
+  background:var(--cf-bg); box-shadow:0 24px 80px #07172e40; overflow:auto;
+  font-family:inherit;
+}
+.cf-premium::backdrop { background:rgba(11,31,58,.58); }
+.cf-premium[open] { animation:cf-enter .24s ease-out; }
+@keyframes cf-enter { from {opacity:0;transform:translateY(8px)} to {opacity:1;transform:translateY(0)} }
+.cf-premium form { margin:0; display:block; }
+.cf-premium .class-feedback-header { background:linear-gradient(125deg,#0b1f3a,#163b65); color:white; padding:25px 28px 22px; border-bottom:3px solid #d4af37; }
+.cf-premium .cf-eyebrow { font-size:10px; font-weight:800; letter-spacing:1.7px; color:#f2d77f; margin-bottom:10px; }
+.cf-premium .class-feedback-header h2 { font-size:clamp(22px,4vw,30px); color:white; margin:0 0 7px; line-height:1.2; }
+.cf-premium .class-feedback-header p { color:#e1e9f4; font-size:14px; margin:0; line-height:1.5; }
+.cf-premium .class-feedback-details { display:grid; grid-template-columns:1fr 1fr; gap:12px 18px; margin:18px 0 0; padding:14px; border:1px solid #ffffff26; border-radius:12px; background:#ffffff0d; }
+.cf-premium .class-feedback-details div { min-width:0; background:transparent; padding:0; }
+.cf-premium .class-feedback-details dt { font-size:11px; color:#c6d5e7; }
+.cf-premium .class-feedback-details dd { font-size:12px; font-weight:600; margin:4px 0 0; color:white; overflow-wrap:anywhere; }
+.cf-premium .class-feedback-body { padding:20px 24px; display:grid; gap:16px; background:var(--cf-bg); }
+.cf-premium .cf-progress { background:white; border:1px solid #e0e7f0; border-radius:12px; padding:13px 16px; }
+.cf-premium .cf-progress div { display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--cf-blue); margin-bottom:9px; }
+.cf-premium progress { display:block; width:100%; height:7px; border:0; border-radius:10px; overflow:hidden; background:#e4eaf2; accent-color:var(--cf-gold); }
+.cf-premium progress::-webkit-progress-bar { background:#e4eaf2; border-radius:10px; }
+.cf-premium progress::-webkit-progress-value { background:#d4af37; border-radius:10px; transition:width .2s ease; }
+.cf-premium progress::-moz-progress-bar { background:#d4af37; border-radius:10px; }
+.cf-premium .cf-section { border:1px solid #dfe6ef; border-radius:16px; background:white; padding:17px; min-width:0; }
+.cf-premium .cf-section-title { display:flex; align-items:center; gap:9px; margin-bottom:15px; }
+.cf-premium .cf-section-title > span { color:var(--cf-blue); background:#edf2f8; font-size:11px; font-weight:800; border-radius:8px; padding:6px 8px; }
+.cf-premium .cf-section-title h3 { font-size:16px; margin:0; color:var(--cf-navy); }
+.cf-premium .cf-rating { min-width:0; margin:0; padding:0; border:0; background:none; }
+.cf-premium .cf-rating legend { padding:0; font-size:13px; color:var(--cf-navy); font-weight:650; margin-bottom:9px; }
+.cf-premium .cf-options { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; width:100%; }
+.cf-premium .cf-options button { appearance:none; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:6px 2px; min-width:0; min-height:37px; background:#f5f7fb; border:1px solid #e1e6ef; border-radius:9px; color:#8796a9; cursor:pointer; font-size:22px; line-height:1.2; transition:background .15s,border-color .15s,transform .15s; }
+.cf-premium .cf-options button[data-filled=true] { color:#a87b0b; background:#fff7e1; border-color:#ead39a; }
+.cf-premium .cf-options button[data-selected=true] { border:2px solid #b78a19; background:#fff1cb; }
+.cf-premium .cf-options button:not(:disabled):hover { transform:translateY(-2px); border-color:#b78a19; }
+.cf-premium .cf-options button:focus-visible,.cf-premium button:focus-visible,.cf-premium textarea:focus-visible,.cf-access button:focus-visible { outline:2px solid #163b65; outline-offset:3px; }
+.cf-premium .cf-overall .cf-options button { min-height:80px; font-size:clamp(22px,5vw,30px); }
+.cf-premium .cf-overall .cf-options button:not([data-selected=true]) { background:#f5f7fb; border:1px solid #e1e6ef; }
+.cf-premium .cf-options small { font-size:10px; line-height:1.2; margin-top:6px; color:var(--cf-blue); text-align:center; overflow-wrap:anywhere; }
+.cf-premium .cf-rating-caption { font-size:11px; margin:7px 0 0; color:#53657b; min-height:14px; }
+.cf-premium .class-feedback-teacher-ratings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.cf-premium .cf-comment { display:block; margin:12px 0 0; font-size:13px; font-weight:600; color:var(--cf-navy); }
+.cf-premium .cf-comment > span:first-child { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.cf-premium .cf-comment small { color:#64748b; font-size:11px; font-weight:400; }
+.cf-premium .cf-comment textarea { display:block; box-sizing:border-box; width:100%; min-height:68px; margin-top:7px; padding:11px; background:#f8fafc; border:1px solid #dbe3ee; border-radius:9px; font:inherit; font-weight:400; color:var(--cf-navy); resize:vertical; }
+.cf-premium .cf-counter { display:block; text-align:right; color:#64748b; font-size:10px; margin-top:4px; font-weight:400; }
+.cf-premium .class-feedback-actions { position:sticky; bottom:0; display:flex; align-items:center; justify-content:space-between; gap:12px; background:white; padding:15px 24px; border-top:1px solid #e0e7f0; }
+.cf-premium .class-feedback-submit,.cf-access .class-feedback-submit { background:linear-gradient(110deg,#0b1f3a,#163b65); border:1px solid #163b65; color:white; border-radius:10px; padding:12px 19px; font-weight:700; cursor:pointer; }
+.cf-premium .class-feedback-submit:disabled,.cf-access .class-feedback-submit:disabled { color:#526479; background:#e4eaf2; border-color:#dbe3ee; cursor:not-allowed; }
+.cf-premium .class-feedback-later { color:var(--cf-blue); background:white; border:1px solid #dce3ed; border-radius:10px; padding:12px 16px; cursor:pointer; }
+.cf-premium .class-feedback-error { color:#a52323; background:#fff1f1; border-radius:9px; padding:10px; font-size:13px; }
+.feedback-access-panel.cf-access { background:white; border:1px solid #dbe3ee; border-top:3px solid #d4af37; border-radius:14px; color:#0b1f3a; padding:13px; box-shadow:0 8px 25px #0b1f3a1a; }
+.cf-access .cf-access-title { display:flex; align-items:center; gap:7px; }
+.cf-access .cf-access-title span { color:#a87b0b; }
+.cf-access p { font-size:12px; color:#53657b; }
+@media(max-width:540px) {
+  .class-feedback-dialog.cf-premium { width:calc(100vw - 20px); max-height:92vh; border-radius:16px; }
+  .cf-premium .class-feedback-header { padding:20px 16px; }
+  .cf-premium .class-feedback-body { padding:14px; gap:12px; }
+  .cf-premium .cf-section { padding:13px; }
+  .cf-premium .class-feedback-teacher-ratings { grid-template-columns:1fr; }
+  .cf-premium .class-feedback-actions { padding:12px 14px; }
+  .cf-premium .cf-options { gap:4px; }
+  .cf-premium .cf-overall .cf-options button { min-height:66px; }
+  .cf-premium .cf-options small { font-size:9px; }
+}
+@media(prefers-reduced-motion:reduce) { .cf-premium[open] { animation:none; } .cf-premium *, .cf-premium *::before,.cf-premium *::after { transition:none!important; } }

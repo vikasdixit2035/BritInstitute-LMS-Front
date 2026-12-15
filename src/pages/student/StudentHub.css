@@ -1,0 +1,149 @@
+.student-hub {
+  color: #0b1f3a;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.student-hub .student-hero-panel {
+  background:
+    radial-gradient(circle at 85% 0, #ffffff16, transparent 42%),
+    linear-gradient(120deg, #0b1f3a, #163b65);
+  border-bottom: 4px solid #d4af37;
+  align-items: center;
+  padding: clamp(18px, 3vw, 36px);
+}
+.student-hub .student-hero-copy :is(h1, p) {
+  color: white;
+}
+.student-hub .student-hero-copy .student-eyebrow {
+  color: #f3e5ba;
+}
+.student-hub .student-hero-copy h1 {
+  font-size: clamp(26px, 3vw, 42px);
+  line-height: 1.16;
+}
+.student-hub .student-readiness-card {
+  background: white;
+  color: #0b1f3a;
+  padding: 16px;
+}
+.student-hub .student-readiness-ring div {
+  color: #163b65;
+}
+.student-hub .student-hero-actions button {
+  background: #d4af37;
+  color: #0b1f3a;
+  border: 1px solid #d4af37;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.student-hub .student-hero-actions .hub-ai {
+  background: transparent;
+  color: #f3e5ba;
+}
+.student-hub .student-hero-actions button:hover {
+  background: #f3e5ba;
+  color: #0b1f3a;
+}
+.student-hub .student-overview-card {
+  border-top: 3px solid #163b65;
+  background: white;
+}
+.student-hub .student-overview-card:first-child {
+  border-color: #d4af37;
+  background: #fffcf3;
+}
+.student-hub .student-overview-card :is(span, strong, small) {
+  color: #163b65;
+}
+.student-hub .student-overview-card small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.student-hub .student-tabs {
+  flex-wrap: wrap;
+}
+.student-hub .student-tabs .active {
+  background: #163b65;
+  color: white;
+  border-radius: 10px;
+}
+.student-hub #class-work {
+  scroll-margin-top: 84px;
+}
+@media (max-width: 760px) {
+  .student-hub .student-readiness-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px;
+  }
+  .student-hub .student-readiness-ring {
+    grid-row: span 2;
+    width: 76px;
+    height: 76px;
+    margin: 0;
+  }
+  .student-hub .student-readiness-ring div {
+    width: 60px;
+    height: 60px;
+    font-size: 17px;
+  }
+  .student-hub .student-hero-actions button {
+    flex: 1;
+    padding: 10px;
+  }
+  .student-hub .student-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .student-hub .student-overview-card {
+    padding: 12px;
+  }
+  .student-hub .student-overview-card:first-child,
+  .student-hub .student-overview-card:last-child {
+    grid-column: 1/-1;
+  }
+}
+.student-hub .student-overview-card small {
+  display: block;
+  margin-top: 5px;
+}
+.student-hub .student-next-card {
+  background: linear-gradient(125deg, #0b1f3a, #163b65);
+}
+@media (max-width: 760px) {
+  .student-shell:has(.student-hub) .student-sidebar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px;
+  }
+  .student-shell:has(.student-hub) .student-sidebar-status {
+    display: none;
+  }
+  .student-shell:has(.student-hub) .student-nav {
+    flex-direction: row;
+    min-width: 0;
+    grid-column: 1/-1;
+    display: flex;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: thin;
+  }
+  .student-shell:has(.student-hub) .student-nav-item {
+    width: auto;
+    flex: none;
+    padding: 8px;
+  }
+  .student-shell:has(.student-hub) .student-account-card {
+    grid-row: 1;
+    grid-column: 2;
+    display: flex;
+    padding: 0;
+    margin: 0;
+  }
+  .student-shell:has(.student-hub) .student-account-card > div {
+    display: none;
+  }
+}

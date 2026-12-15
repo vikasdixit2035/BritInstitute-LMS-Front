@@ -1,0 +1,370 @@
+.brit-tutor {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  height: 100dvh;
+  background: #f5f7fa;
+  color: #0b1f3a;
+  font: 16px/1.55 system-ui;
+}
+.brit-tutor * {
+  box-sizing: border-box;
+}
+.brit-tutor aside {
+  background: #0b1f3a;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow: auto;
+}
+.brit-tutor aside a {
+  color: #f3e5ba;
+}
+.brit-tutor :is(input:not([type='checkbox']), select, textarea, button) {
+  border: 1px solid #d7dfeb;
+  background: white;
+  color: #163b65;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font: inherit;
+  min-width: 0;
+}
+.brit-tutor button {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.brit-tutor button:is(:hover, [aria-pressed='true']),
+.brit-tutor aside > button {
+  background: #f3e5ba;
+  border-color: #d4af37;
+}
+.brit-tutor button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.brit-tutor .bt-history > div {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.brit-tutor .bt-history button:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  text-align: left;
+}
+.brit-tutor section {
+  width: min(960px, 100%);
+  margin: auto;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  gap: 14px;
+}
+.brit-tutor header,
+.brit-tutor .bt-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.brit-tutor header {
+  flex-wrap: wrap;
+}
+.brit-tutor h1,
+.brit-tutor h2 {
+  margin: 0;
+  font:
+    600 clamp(24px, 3vw, 34px) Georgia,
+    serif;
+}
+.brit-tutor header b {
+  background: #f3e5ba;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+}
+.brit-tutor .bt-feed {
+  flex: 1;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.brit-tutor .bt-welcome {
+  padding: 6% 4%;
+  text-align: center;
+}
+.brit-tutor :is(article, .bt-welcome) button {
+  margin: 6px 4px;
+}
+.brit-tutor small {
+  display: block;
+  letter-spacing: 0.1em;
+  color: #163b65;
+  font-weight: bold;
+  margin: 1em 0;
+}
+.brit-tutor article,
+.brit-tutor form {
+  background: white;
+  padding: 18px;
+  border-radius: 18px;
+  box-shadow: 0 4px 18px #163b650d;
+  margin-bottom: 8px;
+}
+.brit-tutor .bt-question {
+  background: #163b65;
+  color: white;
+  border-radius: 16px 16px 0 16px;
+  margin: 0 0 16px auto;
+  max-width: 90%;
+  padding: 12px;
+  width: fit-content;
+  white-space: pre-wrap;
+}
+.brit-tutor .bt-text {
+  white-space: pre-wrap;
+}
+.brit-tutor pre {
+  overflow: auto;
+  background: #0b1f3a;
+  color: white;
+  padding: 16px;
+  border-radius: 12px;
+}
+.brit-tutor pre strong {
+  color: #f3e5ba;
+}
+.brit-tutor textarea {
+  width: 100%;
+  resize: vertical;
+}
+.brit-tutor label {
+  font-size: 12px;
+}
+.brit-tutor form button {
+  background: #163b65;
+  color: white;
+  white-space: nowrap;
+}
+.brit-tutor form button:hover {
+  color: #0b1f3a;
+}
+@media (max-width: 760px) {
+  .brit-tutor {
+    display: block;
+    height: auto;
+    min-height: 100dvh;
+  }
+  .brit-tutor aside {
+    padding: 12px;
+    gap: 8px;
+  }
+  .brit-tutor .bt-history {
+    max-height: 112px;
+    overflow: auto;
+  }
+  .brit-tutor section {
+    padding: 12px;
+    min-height: 75dvh;
+  }
+  .brit-tutor .bt-feed {
+    flex: auto;
+    max-height: 60dvh;
+  }
+  .brit-tutor form {
+    padding: 12px;
+  }
+}
+.brit-tutor * {
+  scrollbar-width: thin;
+  scrollbar-color: #abb6c4 transparent;
+}
+.brit-tutor section {
+  width: min(95%, 1400px);
+  padding: 16px 0;
+  position: relative;
+}
+.brit-tutor aside details input {
+  width: 100%;
+  margin: 12px 0;
+}
+.brit-tutor summary {
+  cursor: pointer;
+  color: inherit;
+}
+.brit-tutor aside summary {
+  color: white;
+}
+.brit-tutor select {
+  flex: 1;
+}
+.brit-tutor article {
+  background: none;
+  padding: 0;
+  box-shadow: none;
+}
+.brit-tutor .bt-answer,
+.brit-tutor .bt-welcome {
+  background: white;
+  border-radius: 0 22px 22px;
+  padding: 18px 4%;
+  border: 1px solid #dde5ee;
+  line-height: 1.7;
+}
+.brit-tutor .bt-welcome {
+  background: linear-gradient(115deg, #fff, #fffbef);
+  border-top: 4px solid #d4af37;
+  padding-block: 5%;
+}
+.brit-tutor .bt-answer small {
+  margin-top: 0;
+}
+.brit-tutor blockquote {
+  border-left: 4px solid #d4af37;
+  padding-left: 1em;
+  margin-left: 0;
+}
+.brit-tutor .bt-table {
+  overflow: auto;
+}
+.brit-tutor table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.brit-tutor :is(td, th) {
+  padding: 8px;
+  border: 1px solid #dde5ee;
+}
+.brit-tutor th,
+.brit-tutor :not(pre) > code {
+  background: #f3e5ba;
+  color: #0b1f3a;
+}
+.brit-tutor .bt-code > div,
+.brit-tutor .bt-compose {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.brit-tutor pre {
+  margin-top: 0;
+  white-space: pre;
+}
+.brit-tutor form .bt-compose button {
+  background: #d4af37;
+  color: #0b1f3a;
+  padding: 16px 26px;
+  font-size: 17px;
+}
+.brit-tutor form .bt-compose .bt-stop {
+  background: #982939;
+  color: white;
+}
+.brit-tutor form .bt-controls {
+  background: #f5f7fa;
+  padding: 7px;
+  border-radius: 10px;
+}
+.brit-tutor label {
+  display: inline-block;
+  font-size: 13px;
+  margin-right: 8px;
+}
+.brit-tutor .bt-down {
+  position: absolute;
+  right: 12px;
+  top: 18%;
+  background: #163b65;
+  color: white;
+}
+.brit-tutor form {
+  max-height: 48dvh;
+  overflow: auto;
+}
+@media (max-width: 760px) {
+  .brit-tutor {
+    display: grid;
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+    font-size: 14px;
+  }
+  .brit-tutor aside {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    max-height: 32dvh;
+    align-items: center;
+  }
+  .brit-tutor aside > :first-child {
+    display: none;
+  }
+  .brit-tutor aside details {
+    grid-column: 1/-1;
+  }
+  .brit-tutor section {
+    gap: 6px;
+    min-height: 0;
+    padding: 6px 0;
+  }
+  .brit-tutor .bt-feed {
+    flex: 1;
+    max-height: none;
+  }
+  .brit-tutor header > div {
+    font-size: 0;
+  }
+  .brit-tutor header h1 {
+    font-size: 20px;
+  }
+  .brit-tutor form .bt-compose button {
+    padding: 12px;
+  }
+  .brit-tutor form {
+    padding: 7px;
+    margin: 0;
+  }
+  .brit-tutor label {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+}
+.brit-tutor form .bt-compose button {
+  flex: none;
+}
+.brit-tutor .bt-history p {
+  color: #f3e5ba;
+  font-size: 14px;
+}
+.brit-tutor .bt-answer :is(ol, ul) {
+  padding-inline-start: 1.6em;
+}
+.brit-tutor .bt-answer :is(p, ol, ul, blockquote, h1, h2, h3) {
+  margin-block: 0.7em;
+}
+.brit-tutor .bt-answer :is(h1, h2, h3) {
+  line-height: 1.3;
+  font-family: inherit;
+  font-size: 1.25em;
+}
+.brit-tutor .bt-answer :is(h1, h2) {
+  font-size: 1.45em;
+}
+.brit-tutor form .bt-compose button:disabled {
+  opacity: 1;
+  background: #f3e5ba;
+  color: #455267;
+}
+@media (max-height: 560px) {
+  .brit-tutor {
+    min-height: 560px;
+    height: 560px;
+  }
+  .brit-tutor form {
+    max-height: 220px;
+  }
+}

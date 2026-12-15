@@ -1,0 +1,209 @@
+.brit-ops {
+  font: 15px/1.55 system-ui;
+  color: #0b1f3a;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin: 16px 0;
+}
+.brit-ops * {
+  box-sizing: border-box;
+}
+.brit-ops header,
+.brit-ops section {
+  padding: clamp(14px, 2vw, 26px);
+  border-radius: 18px;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+.brit-ops header {
+  background: linear-gradient(115deg, #0b1f3a, #163b65);
+  color: white;
+  border-bottom: 4px solid #d4af37;
+}
+.brit-ops header :is(h1, p, small) {
+  color: inherit;
+}
+.brit-ops header small {
+  letter-spacing: 0.12em;
+  color: #f3e5ba;
+}
+.brit-ops section {
+  background: white;
+  border: 1px solid #dde5ef;
+  box-shadow: 0 5px 16px #0b1f3a08;
+}
+.brit-ops :is(h1, h2, h3, p) {
+  margin: 0 0 10px;
+}
+.brit-ops h1 {
+  font-size: clamp(24px, 3vw, 34px);
+}
+.brit-ops h2 {
+  font-size: 19px;
+  color: #163b65;
+}
+.brit-ops h3 {
+  margin-top: 16px;
+  font-size: 16px;
+}
+.brit-ops small {
+  color: #51657a;
+  font-size: 13px;
+}
+.brit-ops a {
+  color: #163b65;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.brit-ops ul {
+  padding: 0;
+  list-style: none;
+  margin: 10px 0;
+  max-height: 380px;
+  overflow: auto;
+}
+.brit-ops li {
+  padding: 12px 4px;
+  border-bottom: 1px solid #dde5ef;
+}
+.brit-ops .bo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.brit-ops .bo-columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+}
+.brit-ops .bo-grid > div,
+.brit-ops .bo-grid > a {
+  background: #f5f7fa;
+  border-radius: 12px;
+  padding: 14px;
+  border-left: 3px solid #d4af37;
+}
+.brit-ops .bo-grid strong {
+  display: block;
+  font-size: 23px;
+}
+.brit-ops .bo-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0;
+}
+.brit-ops :is(label, button, select, input) {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+}
+.brit-ops :is(button, select, input) {
+  border: 1px solid #c4d1df;
+  padding: 10px;
+  border-radius: 9px;
+  background: white;
+  color: #163b65;
+}
+.brit-ops button {
+  background: #163b65;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+.brit-ops button:hover,
+.brit-ops header button {
+  color: #0b1f3a;
+  background: #f3e5ba;
+}
+.brit-ops button:disabled {
+  opacity: 0.55;
+}
+.brit-ops label > * {
+  display: block;
+  margin-top: 4px;
+}
+.brit-ops .bo-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.brit-ops table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.brit-ops :is(td, th) {
+  text-align: left;
+  padding: 12px;
+  min-width: 105px;
+  border-bottom: 1px solid #dde5ef;
+}
+.brit-ops th {
+  background: #f5f7fa;
+  color: #163b65;
+}
+.brit-ops progress {
+  width: 90px;
+  display: block;
+  accent-color: #163b65;
+}
+@media (max-width: 800px) {
+  :is(.admin-shell, .brit-superadmin-shell):has(.brit-ops) {
+    flex-direction: column !important;
+  }
+  :is(.admin-shell, .brit-superadmin-shell):has(.brit-ops) > aside {
+    width: 100% !important;
+    position: static !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: 245px;
+  }
+  :is(.admin-shell, .brit-superadmin-shell):has(.brit-ops) > main {
+    padding: 12px !important;
+    width: 100%;
+    margin: 0 !important;
+  }
+}
+.brit-admin-home .surface-hero {
+  --text-primary: white;
+  --text-secondary: #f3e5ba;
+  background: linear-gradient(115deg, #0b1f3a, #163b65);
+  border-bottom: 4px solid #d4af37;
+}
+.brit-admin-home .soft-panel {
+  --text-primary: #0b1f3a;
+  --text-secondary: #163b65;
+  background: #fff;
+}
+.brit-admin-home .stat-card {
+  border-top: 3px solid #d4af37;
+  min-width: 0;
+}
+.brit-ops :is(button, input, select, a):focus-visible,
+.brit-admin-home button:focus-visible {
+  outline: 3px solid #d4af37;
+  outline-offset: 3px;
+}
+.brit-ops :is(input, select, button) {
+  min-height: 42px;
+}
+.brit-ops tbody tr:nth-child(even) {
+  background: #f5f7fa;
+}
+.brit-ops tbody tr:hover {
+  background: #fffbef;
+}
+.brit-ops .bo-scroll {
+  scrollbar-color: #a5b2c3 transparent;
+  scrollbar-width: thin;
+}
+@media (max-width: 800px) {
+  .brit-admin-home .grid-4 {
+    grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  }
+  .brit-admin-home .section-shell > div:first-child {
+    flex-wrap: wrap;
+  }
+}

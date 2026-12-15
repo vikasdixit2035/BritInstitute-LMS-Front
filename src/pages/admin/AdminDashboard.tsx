@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { adminApi, liveClassApi } from '../../api';
+import OverviewPanels from '../../components/operations/Overview';
 import { formatUkDate, formatUkDateTime } from '../../utils/ukTime';
 
 interface Stats { totalStudents: number; totalCourses: number; totalBatches: number; }
@@ -78,7 +79,7 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="fade-in">
+    <div className="fade-in brit-admin-home">
       <div className="card surface-hero" style={{ padding: '30px', marginBottom: '28px' }}>
         <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '24px', flexWrap: 'wrap' }}>
           <div>
@@ -119,6 +120,8 @@ export default function AdminDashboard() {
           </div>
         ))}
       </div>
+
+      {user?.role !== 'teacher' && <OverviewPanels />}
 
       <div className="card section-shell" style={{ marginBottom: '28px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px', gap: '16px', flexWrap: 'wrap' }}>

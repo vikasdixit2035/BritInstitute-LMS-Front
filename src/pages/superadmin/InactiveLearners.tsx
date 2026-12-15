@@ -1,3 +1,6 @@
+import DashboardQuickActions from './DashboardQuickActions';
+import OverviewPanels from '../../components/operations/Overview';
+import EngagementCharts from './EngagementCharts';
 import { useEffect, useState } from 'react';
 import { superAdminApi } from '../../api';
 import { useAttendanceRefresh } from '../../components/useAttendanceRefresh';
@@ -234,9 +237,12 @@ export default function InactiveLearners({ dashboard = false }: { dashboard?: bo
           </button>}
         </div>
       </header>
+      {dashboard && <DashboardQuickActions />}
+      {dashboard && summary && !summaryError && <EngagementCharts summary={summary} />}
       {summaryError && <div className="learner-alert" role="alert">{summaryError}</div>}
       {dashboard && <LearnerSummary summary={summary} loading={!summary && !summaryError} />}
       {dashboard && summary && <SummaryDetails summary={summary} />}
+      {dashboard && <OverviewPanels superuser />}
       {!dashboard && <section className="learner-directory" aria-labelledby="learner-directory-title">
         <header className="learner-directory-header">
           <div><h2 id="learner-directory-title">Inactive learner results</h2>

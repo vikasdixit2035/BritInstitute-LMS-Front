@@ -1,0 +1,229 @@
+.brit-premium-login .brit-success {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  color: #FFFFFF;
+  padding-top: 18px;
+  border-top: 1px solid rgba(212, 175, 55, .25);
+}
+
+.brit-premium-login .brit-success-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.brit-premium-login .brit-success-kicker {
+  color: #D4AF37;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.brit-premium-login .brit-success-heading h2 {
+  color: #FFFFFF;
+  font-size: clamp(20px, 2.4vw, 29px);
+  line-height: 1.25;
+  margin: 4px 0;
+}
+
+.brit-premium-login .brit-success-heading
+p:not(.brit-success-kicker) {
+  color: #C6D4E5;
+  font-size: 13px;
+}
+
+.brit-premium-login .brit-success-pause {
+  background: transparent;
+  border: 1px solid #D4AF37;
+  border-radius: 8px;
+  color: #F3E5BA;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.brit-premium-login .brit-success-pause:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 3px;
+}
+
+.brit-premium-login .brit-success-viewport {
+  overflow-x: auto;
+}
+
+.brit-premium-login .brit-success-viewport.is-moving {
+  overflow: hidden;
+}
+
+.brit-premium-login .brit-success-track {
+  display: flex;
+  width: max-content;
+}
+
+.brit-premium-login .is-moving .brit-success-track {
+  animation: britSuccessScroll 30s linear infinite;
+}
+
+.brit-premium-login .is-moving:hover .brit-success-track,
+.brit-premium-login .is-moving:focus-within .brit-success-track,
+.brit-premium-login .is-moving.is-paused .brit-success-track {
+  animation-play-state: paused;
+}
+
+.brit-premium-login .brit-success-group {
+  display: flex;
+  gap: 14px;
+  padding-right: 14px;
+  flex-shrink: 0;
+}
+
+.brit-premium-login .is-moving .brit-success-group {
+  min-width: 100vw;
+  justify-content: space-around;
+}
+
+.brit-premium-login .brit-success-group > div {
+  display: flex;
+}
+
+.brit-premium-login .brit-success-card {
+  width: clamp(218px, 19vw, 272px);
+  height: 100%;
+  min-height: 195px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(
+    145deg,
+    #163B65,
+    #142C4B
+  );
+  border: 1px solid rgba(212, 175, 55, .55);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.brit-premium-login .brit-success-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 13px 14px 10px;
+}
+
+.brit-premium-login .brit-success-photo {
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.brit-premium-login .brit-success-placeholder {
+  display: grid;
+  place-items: center;
+  background: #294D75;
+  color: #F3E5BA;
+}
+
+.brit-premium-login .brit-success-company-logo {
+  width: 90px;
+  height: 40px;
+  padding: 4px;
+  border-radius: 5px;
+  background: #FFFFFF;
+  object-fit: contain;
+}
+
+.brit-premium-login .brit-success-company-label {
+  max-width: 110px;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  color: #F3E5BA;
+  text-align: right;
+}
+
+.brit-premium-login .brit-success-card h3 {
+  color: #FFFFFF;
+  font-size: 16px;
+  line-height: 1.3;
+  margin: 0 14px 4px;
+  overflow-wrap: anywhere;
+}
+
+.brit-premium-login .brit-success-role,
+.brit-premium-login .brit-success-company-name {
+  color: #F3E5BA;
+  font-size: 12px;
+  margin: 0 14px 4px;
+  overflow-wrap: anywhere;
+}
+
+.brit-premium-login .brit-success-course {
+  color: #C6D4E5;
+  font-size: 12px;
+  margin: 0 14px 12px;
+  overflow-wrap: anywhere;
+}
+
+.brit-premium-login .brit-success-achievement {
+  margin-top: auto;
+  color: #0B1F3A;
+  background: #D4AF37;
+  padding: 6px 12px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+@keyframes britSuccessScroll {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brit-premium-login .is-moving .brit-success-track {
+    animation: none;
+  }
+
+  .brit-premium-login .brit-success-copy,
+  .brit-premium-login .brit-success-pause,
+  .brit-premium-login .brit-success-group > [aria-hidden="true"] {
+    display: none;
+  }
+
+  .brit-premium-login .brit-success-viewport.is-moving {
+    overflow-x: auto;
+  }
+
+  .brit-premium-login .is-moving .brit-success-group {
+    min-width: 0;
+    justify-content: flex-start;
+  }
+}
+
+
+/* Hide student success scrollbar */
+
+.brit-premium-login .brit-success-viewport {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.brit-premium-login .brit-success-viewport::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}

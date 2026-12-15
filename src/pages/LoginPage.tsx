@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import BrandLogo from '../components/BrandLogo';
+import StudentSuccessCarousel from '../components/StudentSuccessCarousel';
+import './LoginPremium.css';
 import { authApi } from '../api';
 import { isAxiosError } from 'axios';
 
@@ -91,7 +93,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="login-shell">
+    <main className="login-shell brit-premium-login">
       <section className="login-hero" aria-label="Brit Institute LMS welcome">
         <div className="login-hero-card">
           <BrandLogo subtitle="Career LMS" />
@@ -237,6 +239,7 @@ export default function LoginPage() {
           </div>
         </div>
       </aside>
+      {step === 'login' && <StudentSuccessCarousel />}
     </main>
   );
 }

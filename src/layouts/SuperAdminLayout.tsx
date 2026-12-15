@@ -4,10 +4,14 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import BrandLogo from '../components/BrandLogo';
 import ChangePasswordForm from '../components/ChangePasswordForm';
+import './SuperAdminPremium.css';
 
 const navItems = [
   { label: 'Dashboard', path: '/superadmin' },
   { label: 'Students', path: '/superadmin/students' },
+  { label: 'Student Success Stories', path: '/superadmin/student-success' },
+  { label: 'AI Learning Centre', path: '/superadmin/ai' },
+  { label: 'Notification Centre', path: '/superadmin/notifications' },
   { label: 'Inactive Learners', path: '/superadmin/inactive-learners' },
   { label: 'Teachers', path: '/superadmin/teachers' },
   {
@@ -33,7 +37,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   const engagementView = location.pathname === '/superadmin' || location.pathname === '/superadmin/inactive-learners';
 
   return (
-    <div className={engagementView ? 'learner-shell' : undefined} style={{ display: 'flex', minHeight: '100vh' }}>
+    <div className={engagementView ? 'learner-shell brit-superadmin-shell' : 'brit-superadmin-shell'} style={{ display: 'flex', minHeight: '100vh' }}>
       <aside
         style={{
           width: '264px',
@@ -63,6 +67,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
               <Link
                 key={item.path}
                 to={item.path}
+                aria-current={active ? 'page' : undefined}
                 style={{
                   display: 'flex',
                   alignItems: 'center',

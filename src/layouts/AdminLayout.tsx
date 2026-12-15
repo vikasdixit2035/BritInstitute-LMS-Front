@@ -45,6 +45,9 @@ export default function AdminLayout({
       label: 'Dashboard',
       path: basePath,
     },
+    ...(['admin', 'superadmin'].includes(user?.role || '') ? [
+      { icon: '◉', label: 'Notification Centre', path: '/admin/notifications' },
+    ] : []),
     {
       icon: '📈',
       label: 'Activity',

@@ -1,0 +1,322 @@
+/* Brit Institute — Super Admin Premium Theme */
+
+.brit-superadmin-shell {
+  --brit-navy: #0B1F3A;
+  --brit-blue: #163B65;
+  --brit-gold: #D4AF37;
+  --brit-soft-gold: #F3E5BA;
+  --brit-white: #FFFFFF;
+  --brit-background: #F5F7FA;
+
+  background: var(--brit-background);
+}
+
+/* ==============================
+   SIDEBAR
+============================== */
+
+.brit-superadmin-shell > aside {
+  background: linear-gradient(
+    180deg,
+    #0B1F3A 0%,
+    #163B65 100%
+  ) !important;
+
+  border-right: 1px solid #294568 !important;
+  scrollbar-width: thin;
+  scrollbar-color: #D4AF37 #0B1F3A;
+  color: #FFFFFF;
+}
+
+/* Logo section */
+
+.brit-superadmin-shell > aside > div:first-child {
+  border-bottom: 1px solid
+    rgba(212, 175, 55, .25) !important;
+}
+
+.brit-superadmin-shell > aside
+> div:first-child > .soft-panel {
+  background: #FFFFFF !important;
+  border: 1px solid #D4AF37 !important;
+  border-radius: 12px;
+  padding: 12px !important;
+
+  --text-secondary: #163B65;
+}
+
+/* Navigation */
+
+.brit-superadmin-shell > aside > nav {
+  padding: 18px 12px !important;
+}
+
+.brit-superadmin-shell > aside > nav > a {
+  color: #DCE6F3 !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+
+  min-height: 44px;
+  border-radius: 9px !important;
+
+  transition:
+    background .18s ease,
+    color .18s ease,
+    border-color .18s ease !important;
+}
+
+.brit-superadmin-shell > aside > nav > a:hover {
+  background: rgba(212, 175, 55, .12) !important;
+  color: #FFFFFF !important;
+  border-color:
+    rgba(212, 175, 55, .30) !important;
+}
+
+/* Selected navigation item */
+
+.brit-superadmin-shell > aside > nav
+> a[aria-current="page"] {
+  color: #0B1F3A !important;
+  background: #D4AF37 !important;
+  border-color: #D4AF37 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 12px
+    rgba(0, 0, 0, .12) !important;
+}
+
+.brit-superadmin-shell > aside
+a:focus-visible,
+
+.brit-superadmin-shell > aside
+button:focus-visible {
+  outline: 2px solid #F3E5BA;
+  outline-offset: 3px;
+}
+
+/* ==============================
+   PROFILE SECTION
+============================== */
+
+.brit-superadmin-shell > aside > div:last-child {
+  border-top: 1px solid
+    rgba(212, 175, 55, .25) !important;
+}
+
+.brit-superadmin-shell > aside
+> div:last-child > .soft-panel {
+  background: rgba(255, 255, 255, .07) !important;
+  border: 1px solid rgba(212, 175, 55, .25);
+  border-radius: 10px;
+  color: #FFFFFF;
+
+  --text-muted: #C6D4E5;
+  --text-secondary: #F3E5BA;
+}
+
+.brit-superadmin-shell > aside
+> div:last-child > button {
+  background: transparent !important;
+  color: #FFFFFF !important;
+  border: 1px solid
+    rgba(212, 175, 55, .55) !important;
+  border-radius: 8px !important;
+}
+
+.brit-superadmin-shell > aside
+> div:last-child > button:hover {
+  background: #D4AF37 !important;
+  color: #0B1F3A !important;
+}
+
+/* ==============================
+   MAIN CONTENT
+============================== */
+
+.brit-superadmin-shell > main {
+  background: #F5F7FA;
+  padding: clamp(18px, 2.5vw, 36px) !important;
+}
+
+/* Existing learner engagement workspace */
+
+.brit-superadmin-shell .learner-workspace {
+  --learner-navy: #163B65;
+  --learner-deep: #0B1F3A;
+  --learner-gold: #D4AF37;
+  --learner-ink: #0B1F3A;
+  --learner-muted: #536881;
+  --learner-border: #E2E8F0;
+  --learner-surface: #F5F7FA;
+  --learner-shadow: 0 4px 16px
+    rgba(11, 31, 58, .05);
+
+  gap: 20px;
+}
+
+/* Dashboard welcome banner */
+
+.brit-superadmin-shell .learner-hero {
+  background: linear-gradient(
+    120deg,
+    #0B1F3A,
+    #163B65
+  );
+
+  border: 1px solid #294568;
+  border-bottom: 3px solid #D4AF37;
+  border-radius: 12px;
+  padding: 28px;
+}
+
+.brit-superadmin-shell .learner-hero h1 {
+  color: #FFFFFF;
+  font-weight: 750;
+}
+
+.brit-superadmin-shell .learner-hero p {
+  color: #C6D4E5;
+}
+
+/* ==============================
+   STATISTICS CARDS
+============================== */
+
+.brit-superadmin-shell .learner-kpis {
+  gap: 14px;
+}
+
+.brit-superadmin-shell .learner-kpi {
+  background: #FFFFFF;
+  border-radius: 12px;
+  min-height: 112px;
+  padding: 18px;
+  box-shadow: 0 4px 14px
+    rgba(11, 31, 58, .05);
+}
+
+.brit-superadmin-shell .learner-kpi
+[data-category="total"] {
+  color: #0B1F3A;
+}
+
+.brit-superadmin-shell
+.learner-kpi[data-category="total"] {
+  border-left-color: #D4AF37;
+  background: #FFFFFF;
+}
+
+.brit-superadmin-shell .learner-kpi strong {
+  font-size: 32px;
+  font-weight: 750;
+  color: #0B1F3A;
+}
+
+.brit-superadmin-shell .learner-kpi-label {
+  color: #536881;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Existing report sections */
+
+.brit-superadmin-shell
+.learner-summary-details details,
+
+.brit-superadmin-shell
+.learner-directory {
+  border-radius: 12px;
+  border-color: #E2E8F0;
+  background: #FFFFFF;
+  box-shadow: 0 4px 14px
+    rgba(11, 31, 58, .04);
+}
+
+.brit-superadmin-shell
+.learner-summary-details summary {
+  padding: 16px;
+  color: #163B65;
+  font-size: 14px;
+}
+
+/* ==============================
+   RESPONSIVE LAYOUT
+============================== */
+
+@media (max-width: 900px) {
+
+  .brit-superadmin-shell {
+    display: block !important;
+  }
+
+  .brit-superadmin-shell > aside {
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .brit-superadmin-shell > aside > nav {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    white-space: nowrap;
+    padding: 10px 12px !important;
+  }
+
+  .brit-superadmin-shell > aside > nav > a {
+    flex-shrink: 0;
+    margin-bottom: 0 !important;
+  }
+
+  .brit-superadmin-shell > aside
+  > div:last-child {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .brit-superadmin-shell > aside
+  > div:last-child > .soft-panel {
+    flex: 1 1 100%;
+    margin-bottom: 0 !important;
+  }
+
+  .brit-superadmin-shell > aside
+  > div:last-child > button {
+    flex: 1;
+    width: auto !important;
+    margin: 0 !important;
+  }
+
+  .brit-superadmin-shell > main {
+    padding: 18px 14px !important;
+  }
+}
+
+@media (max-width: 640px) {
+
+  .brit-superadmin-shell .learner-hero {
+    padding: 20px;
+  }
+
+  .brit-superadmin-shell .learner-kpi {
+    min-height: 90px;
+    padding: 12px;
+  }
+
+  .brit-superadmin-shell .learner-kpi strong {
+    font-size: 25px;
+  }
+
+  .brit-superadmin-shell .learner-kpis {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brit-superadmin-shell > aside > nav > a {
+    transition: none !important;
+  }
+}

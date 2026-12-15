@@ -2,6 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Prevent automatic third-party loads on the local development origin.
+      if (['http://localhost:5173', 'http://127.0.0.1:5173'].includes(location.origin)) {
+        const policy = document.createElement('meta');
+        policy.httpEquiv = 'Content-Security-Policy';
+        policy.content = [
+          "default-src 'self'",
+          "script-src 'self' 'unsafe-inline'",
+          "style-src 'self' 'unsafe-inline'",
+          "connect-src 'self' http://localhost:5001 http://127.0.0.1:5001 ws://localhost:5173 ws://127.0.0.1:5173",
+          "img-src 'self' data: blob: http://localhost:5001 http://127.0.0.1:5001",
+          "media-src 'self' blob: http://localhost:5001 http://127.0.0.1:5001",
+          "font-src 'self' data:",
+          "frame-src 'self' blob: http://localhost:5001 http://127.0.0.1:5001",
+          "object-src 'none'",
+          "form-action 'self'"
+        ].join('; ');
+        document.head.append(policy);
+      }
+    </script>
     <link rel="icon" type="image/png" href="/brit-logo_1.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Brit Institute LMS</title>
