@@ -44,6 +44,7 @@ const AdminActivity = lazy(() => import('./pages/admin/AdminActivity'));
 const AdminPlacementDrive = lazy(() => import('./pages/admin/AdminPlacementDrive'));
 const AdminStudentSuccess = lazy(() => import('./pages/superadmin/AdminStudentSuccess'));
 const SuperAdminTeachers = lazy(() => import('./pages/superadmin/SuperAdminTeachers'));
+const LearnerManagement = lazy(() => import('./pages/superadmin/LearnerManagement'));
 const InactiveLearners = lazy(() => import('./pages/superadmin/InactiveLearners'));
 const AdminClassFeedback = lazy(() => import('./pages/admin/AdminClassFeedback'));
 
@@ -471,6 +472,9 @@ function AppRoutes() {
 
       <Route path="/superadmin/attendance-reconciliation" element={
         <ProtectedRoute roles={['superadmin']}><SuperAdminLayout><AttendanceReconciliation /></SuperAdminLayout></ProtectedRoute>
+      } />
+      <Route path="/superadmin/learners" element={
+        <ProtectedRoute roles={["superadmin"]}><SuperAdminLayout><LearnerManagement /></SuperAdminLayout></ProtectedRoute>
       } />
       <Route path="/superadmin/inactive-learners" element={
         <ProtectedRoute roles={['superadmin']}><SuperAdminLayout><InactiveLearners /></SuperAdminLayout></ProtectedRoute>

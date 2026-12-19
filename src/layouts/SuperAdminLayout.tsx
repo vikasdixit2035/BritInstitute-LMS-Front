@@ -9,6 +9,7 @@ import './SuperAdminPremium.css';
 const navItems = [
   { label: 'Dashboard', path: '/superadmin' },
   { label: 'Students', path: '/superadmin/students' },
+  { label: 'Learner Management', path: '/superadmin/learners' },
   { label: 'Student Success Stories', path: '/superadmin/student-success' },
   { label: 'AI Learning Centre', path: '/superadmin/ai' },
   { label: 'Notification Centre', path: '/superadmin/notifications' },

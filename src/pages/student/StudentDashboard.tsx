@@ -19,6 +19,7 @@ import {
   studentPortalApi,
   foundationApi,
   studyMaterialApi,
+  resourceAccessApi,
   projectApi,
   placementDriveApi,
 } from '../../api';
@@ -172,6 +173,7 @@ interface StudentPortalSummary {
   currentBatches?: { id: string; name: string }[];
   activeBatch?: { course?: { title: string } | null } | null;
   attendanceRevision?: string;
+  accessRevision?: number;
   classAttendance?: ClassAttendance[];
   metrics: AttendanceSummary & {
     learningProgress: number;
@@ -492,6 +494,19 @@ const [feedbackError, setFeedbackError] =
     return attendanceRefresh.current;
   }, [loadSchedule]);
 
+  const priorAccess = useRef<string>();
+  useEffect(() => {
+    if (!portalSummary) return;
+    const key = JSON.stringify([portalSummary.accessRevision, portalSummary.currentBatches]);
+    const changed = priorAccess.current !== undefined && priorAccess.current !== key;
+    priorAccess.current = key;
+    if (changed) {
+      setExpandedLecture(null);
+      setLectures([]); setAssignments([]); setProjects([]); setStudyMaterials([]); setCurriculum(null);
+      void fetchData();
+    }
+  }, [portalSummary, fetchData]);
+
   const showingRecordings = view === 'dashboard' && dashTab === 'recorded';
   useAttendanceRefresh(user?.username, portalSummary?.attendanceRevision, () => refreshAttendance(showingRecordings));
   useEffect(() => {
@@ -737,6 +752,21 @@ const handleSubmitFeedback = async () => {
       setSubmissionError(err.response?.data?.message || 'Failed to submit assignment');
     } finally {
       setSubmissionSaving(false);
+    }
+  };
+
+  // Recheck authorization before opening an external link from a stale tab.
+  const openBatchLink = async (collection: 'projects' | 'study-materials', id: string, url?: string) => {
+    if (!url || !/^https?:\/\//i.test(url)) return;
+    const tab = window.open('about:blank', '_blank');
+    if (tab) tab.opener = null;
+    try {
+      await resourceAccessApi.open(collection, id);
+      if (tab) tab.location.replace(url);
+      else window.location.assign(url);
+    } catch {
+      tab?.close();
+      window.alert('This resource could not be opened. Refresh and check your batch access.');
     }
   };
 
@@ -1814,9 +1844,9 @@ const renderSessions = () => (
                     <h3>{material.title}</h3>
                     {material.description && <p>{material.description}</p>}
                   </div>
-                  <a className="btn btn-primary btn-sm" href={material.materialUrl} target="_blank" rel="noreferrer">
+                  <button className="btn btn-primary btn-sm" onClick={() => openBatchLink('study-materials', material._id, material.materialUrl)}>
                     Open
-                  </a>
+                  </button>
                 </article>
               );
             })}
@@ -1865,7 +1895,7 @@ const renderSessions = () => (
                   </div>
                 </div>
                 {project.resourceType !== 'zip' ? (
-                  <a className="btn btn-primary btn-sm" href={project.resourceUrl} target="_blank" rel="noreferrer">{project.resourceType === 'github' ? 'Open GitHub' : 'Open Project'}</a>
+                  <button className="btn btn-primary btn-sm" onClick={() => openBatchLink('projects', project._id, project.resourceUrl)}>{project.resourceType === 'github' ? 'Open GitHub' : 'Open Project'}</button>
                 ) : (
                   <button className="btn btn-primary btn-sm" onClick={() => handleProjectDownload(project)} disabled={downloadingProjectId === project._id}>
                     {downloadingProjectId === project._id ? 'Downloading...' : 'Download ZIP'}

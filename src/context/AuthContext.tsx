@@ -25,6 +25,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(localStorage.getItem('brit_token'));
   const [inactivityTimeoutMinutes, setInactivityTimeoutMinutes] = useState(30);
+  const [preview, setPreview] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const lastActivityRef = useRef(Date.now());
   const logoutRef = useRef<(reason?: 'manual' | 'inactivity') => void>(() => undefined);
@@ -34,6 +35,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const savedToken = localStorage.getItem('brit_token');
       try {
         const configRes = await authApi.getSessionConfig();
+        if (import.meta.env.DEV) setPreview(configRes.data.readOnlyPreview === true);
         setInactivityTimeoutMinutes(Number(configRes.data.inactivityTimeoutMinutes) || 30);
       } catch {
         setInactivityTimeoutMinutes(30);
@@ -115,6 +117,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider value={{ user, token, loading, login, logout }}>
+      {import.meta.env.DEV && preview !== null && (
+        <div role="status" style={{ position: 'fixed', bottom: 6, left: 6, zIndex: 9999,
+          padding: '5px 10px', background: preview ? '#115e59' : '#78350f', color: 'white',
+          fontSize: 12, borderRadius: 5, pointerEvents: 'none' }}>
+          {preview ? 'Read-only Atlas preview · 30 min session' : 'Preview off · Use test credentials only'}
+        </div>
+      )}
       {children}
     </AuthContext.Provider>
   );
