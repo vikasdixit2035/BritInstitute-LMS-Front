@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { authApi } from '../api';
 
+const AtlasPreview = import.meta.env.DEV ? React.lazy(() => import('./AtlasPreview')) : null;
+
 interface User {
   id: string;
   name: string;
@@ -26,6 +28,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [token, setToken] = useState<string | null>(localStorage.getItem('brit_token'));
   const [inactivityTimeoutMinutes, setInactivityTimeoutMinutes] = useState(30);
   const [preview, setPreview] = useState<boolean | null>(null);
+  const [atlasView, setAtlasView] = useState(false);
   const [loading, setLoading] = useState(true);
   const lastActivityRef = useRef(Date.now());
   const logoutRef = useRef<(reason?: 'manual' | 'inactivity') => void>(() => undefined);
@@ -36,6 +39,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       try {
         const configRes = await authApi.getSessionConfig();
         if (import.meta.env.DEV) setPreview(configRes.data.readOnlyPreview === true);
+        if (import.meta.env.DEV) setAtlasView(configRes.data.attendancePreview === true);
         setInactivityTimeoutMinutes(Number(configRes.data.inactivityTimeoutMinutes) || 30);
       } catch {
         setInactivityTimeoutMinutes(30);
@@ -122,6 +126,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           padding: '5px 10px', background: preview ? '#115e59' : '#78350f', color: 'white',
           fontSize: 12, borderRadius: 5, pointerEvents: 'none' }}>
           {preview ? 'Read-only Atlas preview · 30 min session' : 'Preview off · Use test credentials only'}
+          {preview && atlasView && user?.role === 'superadmin' && AtlasPreview && (
+            <React.Suspense fallback={null}><AtlasPreview /></React.Suspense>
+          )}
         </div>
       )}
       {children}
