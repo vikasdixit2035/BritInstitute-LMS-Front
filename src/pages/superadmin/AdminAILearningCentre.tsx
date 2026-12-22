@@ -1,6 +1,6 @@
 import { Choices, Changes, Entry, Quota } from './AIControls';
 import { useEffect, useState } from 'react';
-import { Named, tutor } from '../../api/aiAssistantApi';
+import { Named, tutor, TutorSessionError, tutorPreview } from '../../api/aiAssistantApi';
 import './AdminAILearningCentre.css';
 import KnowledgeImport from '../../components/operations/KnowledgeImport';
 
@@ -53,6 +53,7 @@ type Data = {
 };
 
 export default function AdminAILearningCentre() {
+  const [preview, setPreview] = useState(true);
   const [data, setData] = useState<Data>();
   const [form, setForm] = useState<Settings>();
   const [info, setInfo] = useState('');
@@ -61,17 +62,23 @@ export default function AdminAILearningCentre() {
   const [search, find] = useState('');
   const [filter, setFilter] = useState('All');
   async function load(reset = false) {
+    setPreview(await tutorPreview());
     const result = await tutor<Data>('/admin');
     setData(result);
     setForm((previous) => (reset ? result.settings : (previous ?? result.settings)));
   }
   function fail(e: unknown) {
+    if (e instanceof TutorSessionError) {
+      setData(undefined);
+      setForm(undefined);
+    }
     setInfo(e instanceof Error ? e.message : 'Request failed.');
   }
   useEffect(() => {
     load().catch(fail);
   }, []);
   async function change(path: string, method: string, body?: unknown) {
+    if (preview) return;
     setPending(true);
     setInfo('');
     try {
@@ -85,7 +92,13 @@ export default function AdminAILearningCentre() {
       setPending(false);
     }
   }
-  if (!data || !form) return <p>{info || 'Loading AI Learning Centre…'}</p>;
+  if (!data || !form)
+    return (
+      <p>
+        {info || 'Loading AI Learning Centre…'}{' '}
+        {info && <button onClick={() => load(true).catch(fail)}>Retry</button>}
+      </p>
+    );
   const { stats, batches, students, quota } = data;
   const total = stats.totals[0];
   const name = (v: string) => [...students, ...batches].find((n) => n._id === v)?.name || v;
@@ -138,6 +151,23 @@ export default function AdminAILearningCentre() {
   return (
     <div className="brit-ai-admin">
       <h1>AI Learning Centre</h1>
+      {preview && (
+        <p role="status">
+          Read-only Atlas preview. Activation, chat and material changes are unavailable here.
+        </p>
+      )}
+      <p>
+        Access setting · {data.settings.enabled ? 'Enabled' : 'Disabled'} &nbsp; / &nbsp; Environment ·{' '}
+        {data.enabled
+          ? 'Ready'
+          : data.verified
+            ? 'AI_ASSISTANT_ENABLED is off'
+            : 'Provider verification required'}
+      </p>
+      <p>
+        Students need an active enrollment and an enabled, indexed lesson with a supported topic. Only
+        standardized educational requests leave the LMS.
+      </p>
       <p>
         Groq · {data.model} ·{' '}
         {data.verified
@@ -149,9 +179,7 @@ export default function AdminAILearningCentre() {
       </p>
       <p>
         Latest request ·{' '}
-        {latest
-          ? latest.status + ' · ' + new Date(latest.createdAt).toLocaleString()
-          : 'No request history'}
+        {latest ? latest.status + ' · ' + new Date(latest.createdAt).toLocaleString() : 'No request history'}
       </p>
       <nav aria-label="AI management">
         {tabs.map((v, i) => (
@@ -161,7 +189,7 @@ export default function AdminAILearningCentre() {
         ))}
       </nav>
       <p role="status">{info}</p>
-      <fieldset hidden={tab !== 1 && tab !== 2} disabled={pending}>
+      <fieldset hidden={tab !== 1 && tab !== 2} disabled={preview || pending}>
         <legend>{tabs[tab]}</legend>
         <div hidden={tab !== 1}>
           <label>
@@ -189,19 +217,19 @@ export default function AdminAILearningCentre() {
             ))}
           </div>
           <p>
-            Empty access lists allow all active enrollments. Selected batches and individuals are
-            combined. Blocks take priority.{' '}
+            Empty access lists allow all active enrollments. Selected batches and individuals are combined.
+            Blocks take priority.{' '}
           </p>
           <p>
-            Backend caps · 80 questions per rolling day across all learners, individual limit up to the
-            global limit, 128–1,024 output tokens. 9 requests and 7,600 tokens per minute, 190,000 tokens
-            per day. Raising LMS limits cannot increase Groq quota.
+            Backend caps · 80 questions per rolling day across all learners, individual limit up to the global
+            limit, 128–1,024 output tokens. 9 requests and 7,600 tokens per minute, 190,000 tokens per day.
+            Raising LMS limits cannot increase Groq quota.
           </p>
           <Quota entry={latest} />
           <p>
-            Global questions left · {quota.remaining}. Current upper bound per eligible learner ·{' '}
-            {effective}. Learners get the smaller of their remaining limit and this balance, subject to
-            provider, token and rate limits.
+            Global questions left · {quota.remaining}. Current upper bound per eligible learner · {effective}.
+            Learners get the smaller of their remaining limit and this balance, subject to provider, token and
+            rate limits.
           </p>
           <div className="ba-grid">
             {list('batches', 'Allowed batches', batches)}
@@ -217,21 +245,19 @@ export default function AdminAILearningCentre() {
             data.available.map((name) => ({ _id: name, name })),
           )}
         </div>
-        {!valid && (
-          <p role="alert">Check the access limits. Use whole numbers within the backend caps.</p>
-        )}
+        {!valid && <p role="alert">Check the access limits. Use whole numbers within the backend caps.</p>}
         <button disabled={!valid} onClick={() => change('', 'PUT', form)}>
           Save settings
         </button>{' '}
         <small>Saves both access and learning modes.</small>
       </fieldset>
-      <fieldset hidden={tab !== 3} disabled={pending}>
+      <fieldset hidden={tab !== 3} disabled={preview || pending}>
         <legend>Knowledge base</legend>
         <KnowledgeImport batches={batches} refresh={() => load()} />
         <p>
           Upload approved UTF-8 text or a searchable PDF (first 100 pages, up to 3 MB). Put transcript
-          timestamps and text on the same line. New documents start disabled and local only. Course
-          access includes all enrolled batches.
+          timestamps and text on the same line. New documents start disabled and local only. Course access
+          includes all enrolled batches.
         </p>
         <form
           onSubmit={async (e) => {
@@ -302,9 +328,7 @@ export default function AdminAILearningCentre() {
             {d.status === 'Indexed' && (
               <>
                 <button
-                  onClick={() =>
-                    change('/docs/' + d._id, 'PUT', { enabled: !d.enabled, share: !!d.share })
-                  }
+                  onClick={() => change('/docs/' + d._id, 'PUT', { enabled: !d.enabled, share: !!d.share })}
                 >
                   {d.enabled ? 'Disable' : 'Enable'}
                 </button>
@@ -313,7 +337,7 @@ export default function AdminAILearningCentre() {
                     if (
                       d.share ||
                       confirm(
-                        'Approve non-confidential excerpts from this document for external processing by Groq?',
+                        'Allow a public topic label from this document as an optional Groq reference? Document text stays local.',
                       )
                     )
                       change('/docs/' + d._id, 'PUT', { enabled: d.enabled, share: !d.share });
@@ -323,9 +347,7 @@ export default function AdminAILearningCentre() {
                 </button>
               </>
             )}
-            <button
-              onClick={() => confirm('Remove indexed document?') && change('/docs/' + d._id, 'DELETE')}
-            >
+            <button onClick={() => confirm('Remove indexed document?') && change('/docs/' + d._id, 'DELETE')}>
               Remove
             </button>
           </div>
@@ -336,7 +358,11 @@ export default function AdminAILearningCentre() {
         <button onClick={() => load().catch(fail)}>Refresh</button>
         <div className="ba-grid ba-metrics">
           {Object.entries({
-            Tutor: data.enabled && data.settings.enabled ? 'Enabled' : 'Disabled',
+            Tutor: preview
+              ? 'Read-only preview'
+              : data.enabled && data.settings.enabled
+                ? 'Enabled'
+                : 'Disabled',
             'Max left per eligible learner': effective,
             'Global / 24h': data.settings.global,
             'Individual / 24h': data.settings.student,

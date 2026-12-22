@@ -368,3 +368,167 @@
     max-height: 220px;
   }
 }
+
+.brit-tutor {
+  background: radial-gradient(ellipse at top right, #e7eef7, transparent 55%), #f5f7fa;
+  accent-color: #163b65;
+}
+.brit-tutor section {
+  width: min(93%, 1120px);
+  padding-block: 2.5dvh;
+}
+.brit-tutor aside {
+  color: white;
+  background: linear-gradient(160deg, #163b65, #0b1f3a 48%);
+}
+.brit-tutor aside > button {
+  background: #d4af37;
+  color: #0b1f3a;
+}
+.brit-tutor .bt-history button {
+  background: transparent;
+  color: white;
+  border-color: #ffffff26;
+}
+.brit-tutor .bt-history button:is(:hover, [aria-pressed='true']) {
+  background: #163b65;
+  border-color: #d4af37;
+}
+.brit-tutor header {
+  font-size: 14px;
+  color: #52667c;
+}
+.brit-tutor h1 {
+  color: #0b1f3a;
+  letter-spacing: -0.03em;
+}
+.brit-tutor .bt-selectors label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  font-weight: 650;
+  margin: 0;
+}
+.brit-tutor .bt-selectors select {
+  width: 100%;
+  font-size: 15px;
+  font-weight: 400;
+}
+.brit-tutor .bt-welcome {
+  background: linear-gradient(130deg, #0b1f3a, #163b65);
+  color: white;
+  border-radius: 22px;
+  border-top: 0;
+  padding: clamp(18px, 4dvh, 52px) 5%;
+  text-align: left;
+}
+.brit-tutor .bt-welcome small {
+  margin: 0 0 12px;
+  color: #f5d87c;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+.brit-tutor .bt-welcome h2 {
+  font-size: clamp(26px, 3vw, 42px);
+  line-height: 1.12;
+  color: white;
+}
+.brit-tutor .bt-welcome p {
+  color: #e0e9f5;
+  margin: 10px 0 18px;
+}
+.brit-tutor .bt-suggestions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 10px;
+}
+.brit-tutor .bt-suggestions button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 16px;
+  margin: 0;
+  color: #0b1f3a;
+}
+.brit-tutor .bt-suggestions span {
+  color: #163b65;
+  font-size: 18px;
+}
+.brit-tutor .bt-welcome summary {
+  font-size: 14px;
+  margin-top: 14px;
+  color: #f5d87c;
+}
+.brit-tutor .bt-answer {
+  max-width: min(94%, 880px);
+  box-shadow: 0 6px 22px #0b1f3a08;
+}
+.brit-tutor form {
+  border: 1px solid #d7dfeb;
+  margin: 0;
+}
+.brit-tutor form > div + div {
+  margin-top: 8px;
+}
+.brit-tutor .bt-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #d4af37;
+  border-top-color: #163b65;
+  border-radius: 50%;
+  animation: bt-spin 1s linear infinite;
+}
+@keyframes bt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brit-tutor .bt-spinner {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .brit-tutor section {
+    padding: 6px 0;
+    width: 94%;
+  }
+  .brit-tutor .bt-selectors select {
+    font-size: 16px;
+    padding: 8px;
+  }
+  .brit-tutor .bt-suggestions button {
+    padding: 9px 12px;
+  }
+  .brit-tutor .bt-answer {
+    max-width: 100%;
+  }
+  .brit-tutor form {
+    max-height: 38dvh;
+  }
+  .brit-tutor .bt-compose textarea {
+    font-size: 16px;
+  }
+}
+.brit-tutor .bt-privacy {
+  color: #435670;
+  font-size: 12px;
+  margin-top: 5px;
+}
+.brit-tutor .bt-privacy summary {
+  color: #163b65;
+  font-weight: 600;
+}
+.brit-tutor aside > button:not(:disabled) {
+  background: #d4af37;
+  color: #0b1f3a;
+}
+.brit-tutor aside > div:first-child {
+  background: white;
+  border-radius: 14px;
+  padding: 8px;
+}
